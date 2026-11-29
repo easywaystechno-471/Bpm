@@ -996,7 +996,6 @@
       clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => el.classList.remove("show"), durationMs);
     }
 
-    // Resolve the customer's saved phone number from Customer Data first
     function resolveCustomerSavedPhone(p, customerName, fallbackPhone = "") {
       const cust = getCustomerByName(p, customerName);
       const rawPhone = (cust && cust.phone) ? cust.phone : fallbackPhone;
@@ -1473,26 +1472,23 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
     }
 
-    // FMS-Style Flow for BOTH Receipt PDF & Offer PDF:
-    // 1. Copy saved customer phone number ("Copied")
-    // 2. If native Android WebView bridge exists, send PDF directly to WhatsApp JID
-    // 3. Otherwise trigger Web Share with the actual PDF File + show attaching toast
     async function deliverPdfToCustomerWhatsApp(doc, fileName, phone, shareTitle, waText) {
       if (!doc) return showToast("PDF तैयार नहीं हो सकी");
+
       const tenDigit = normalizeTenDigitPhone(phone);
       const waDigits = sanitizeWhatsAppPhone(phone);
+
       if (tenDigit) {
-        copyTextToClipboardSafe(tenDigit);
-        showToast(`Copied · PDF is being attached (number ${tenDigit} copied)`, 3800);
+        copyTextToClipboardSafe(waDigits || tenDigit);
+        showToast(`Copied · ${tenDigit} के लिए PDF तैयार की जा रही है`, 3500);
       } else {
-        showToast("PDF is being attached...", 3000);
+        showToast("PDF तैयार की जा रही है...", 3000);
       }
 
-      // Support native Android WebView bridge if present in APK wrapper
       try {
         const dataUri = doc.output("datauristring");
         const base64Pdf = dataUri.split(",")[1] || "";
-        const bridge = window.Android || window.AndroidInterface || window.BPMNative;
+        const bridge = window.BPMNative || window.Android || window.AndroidInterface;
         if (bridge && typeof bridge.sendPdfToWhatsApp === "function") {
           bridge.sendPdfToWhatsApp(base64Pdf, fileName, waDigits, waText);
           return;
@@ -1508,7 +1504,7 @@
             await navigator.share({
               files: [pdfFile],
               title: shareTitle,
-              text: tenDigit ? `${waText}\n(${tenDigit})` : waText
+              text: waText
             });
             return;
           }
@@ -1517,13 +1513,18 @@
         }
       }
 
-      // Fallback when WebView doesn't expose navigator.share for files
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = fileName;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 8000);
-      setTimeout(() => openCustomerWhatsAppChatOnly(tenDigit), 450);
+
+      if (waDigits.length >= 10) {
+        setTimeout(() => openCustomerWhatsAppChatOnly(tenDigit), 450);
+      }
     }
 
     function createReceiptPdfWithHindiAndLogo(p, s, onReady) {
