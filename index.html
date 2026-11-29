@@ -27,6 +27,11 @@
     .auth-gate-wrap{max-width:540px;margin:10px auto 20px;padding:0 14px}
     .hidden{display:none!important}
 
+    /* PUBLIC RECEIPT / OFFER VIEWER */
+    .public-doc-wrap{max-width:540px;margin:14px auto 30px;padding:0 14px}
+    .public-doc-card{background:#fff;border:2px solid #f0c2d8;border-radius:20px;padding:16px;box-shadow:var(--shadow);text-align:center}
+    .public-doc-img{width:100%;height:auto;border-radius:14px;border:1px solid #f2d9e6;margin:12px 0;display:block}
+
     .update-banner{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border:1.5px solid #60a5fa;border-radius:16px;padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
     .broadcast-banner{background:linear-gradient(135deg,#880e4f,#4a148c);color:#fff;border:1.5px solid #f472b6;border-radius:16px;padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
     .pin-lock-screen{min-height:calc(100vh - 30px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 12px;text-align:center}
@@ -137,6 +142,22 @@
   </style>
 </head>
 <body>
+  <!-- PUBLIC CUSTOMER RECEIPT / OFFER VIEWER (Opens via ?doc=ID without Login) -->
+  <section id="publicDocViewer" class="public-doc-wrap hidden">
+    <div class="public-doc-card">
+      <div class="entry-top-strip">
+        <span class="bpm-logo-badge">✦ BPM</span>
+        <span class="badge badge-trial" id="publicDocTypeBadge">PDF Document</span>
+      </div>
+      <div class="item-title" id="publicDocTitle" style="font-size:16px;color:var(--rose-dark);margin-top:6px;">लोड हो रहा है...</div>
+      <div class="item-sub" id="publicDocSub">कृपया प्रतीक्षा करें</div>
+      <img id="publicDocPreviewImg" class="public-doc-img hidden" alt="BPM Document" />
+      <div class="row-btns" style="margin-top:10px;">
+        <button class="btn btn-primary btn-block" id="publicDocDownloadBtn" onclick="downloadPublicDocPdf()">📥 Download PDF</button>
+      </div>
+    </div>
+  </section>
+
   <!-- DAILY MOTIVATIONAL CARD -->
   <div id="motivationOverlay" class="motivation-overlay hidden">
     <div class="motivation-card">
@@ -178,7 +199,6 @@
     </div>
 
     <div id="fullRegisterLoginView">
-      <!-- FIRST PAGE: BPM Logo Icon at Top Center + ब्यूटी पार्लर मैनेजमेंट below -->
       <div id="entryChoicesLanding" class="entry-home-screen">
         <div class="entry-top-strip">
           <span class="bpm-logo-badge">✦ BPM</span>
@@ -494,7 +514,7 @@
             <div class="bill-line" style="color:#15803d;"><span>Star Deduction:</span><strong id="prevStarDeduction">- ₹0 (0 Stars)</strong></div>
             <div class="bill-line"><span data-t="netPayableLbl">कस्टमर से लेने योग्य:</span><strong id="prevNetCustomerPayable">₹0</strong></div>
           </div>
-          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="srvAutoSendPdfCheck" checked /><span data-t="autoWaPdfLbl">सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp में भेजने के लिए तैयार करें</span></label>
+          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="srvAutoSendPdfCheck" checked /><span data-t="autoWaPdfLbl">सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
           <button class="btn btn-whatsapp btn-block" onclick="saveServiceAndSendPdf()" data-t="saveAndSendPdfBtn">Save & Send PDF on WhatsApp</button>
         </div>
       </section>
@@ -752,7 +772,7 @@
     </div>
   </div>
 
-  <!-- PLANS & RAZORPAY MODAL (UNCHANGED) -->
+  <!-- PLANS & RAZORPAY MODAL -->
   <div class="modal-backdrop" id="plansModal">
     <div class="modal-box">
       <div class="modal-head"><strong>Purchase Plans (Razorpay)</strong><button class="red-x" onclick="closeModal('plansModal')">✕</button></div>
@@ -852,7 +872,7 @@
         searchCustLbl: "1. सेव कस्टमर सर्च करें *", selCustLbl: "चयनित कस्टमर *", srvNameLbl: "2. सर्विस का नाम *",
         totChargeLbl: "कुल चार्ज (₹) *", paidNowLbl: "अभी मिले (₹)", payStatusLbl: "पेमेंट स्थिति",
         giveStarsLbl: "इस सर्विस पर स्टार दें", starValLbl: "1 स्टार की कीमत (₹)", netPayableLbl: "कस्टमर से लेने योग्य:",
-        autoWaPdfLbl: "सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp में भेजने के लिए तैयार करें",
+        autoWaPdfLbl: "सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें",
         saveAndSendPdfBtn: "Save & Send PDF on WhatsApp",
         staffGenTitle: "👑 Staff ID और Staff PIN जनरेट / रीसेट करें", staffNameLbl: "Staff / User नाम *", saveStaffBtn: "Staff ID व PIN Save / Reset करें",
         regStaffListTitle: "रजिस्टर्ड स्टाफ और एडमिन", newOfferTitle: "🎁 नया ऑफ़र बनाएं (Logo + PDF)",
@@ -889,7 +909,7 @@
         searchCustLbl: "1. Search Saved Customer *", selCustLbl: "Selected Customer *", srvNameLbl: "2. Service Name *",
         totChargeLbl: "Total Charge (₹) *", paidNowLbl: "Paid Now (₹)", payStatusLbl: "Payment Status",
         giveStarsLbl: "Award Stars on Service", starValLbl: "Value of 1 Star (₹)", netPayableLbl: "Net Customer Payable:",
-        autoWaPdfLbl: "Generate PDF & open WhatsApp share ready to send on Save",
+        autoWaPdfLbl: "Generate PDF & open directly in customer's WhatsApp Send box",
         saveAndSendPdfBtn: "Save & Send PDF on WhatsApp",
         staffGenTitle: "👑 Generate / Reset Staff ID & PIN", staffNameLbl: "Staff / User Name *", saveStaffBtn: "Save / Reset Staff ID & PIN",
         regStaffListTitle: "Registered Staff & Admin", newOfferTitle: "🎁 Create New Offer (Logo + PDF)",
@@ -909,7 +929,7 @@
     const STORAGE_KEY = "bpm_state_glamour_v1", LOGGED_IN_FLAG_KEY = "bpm_session_authenticated_v1", REGISTERED_PARLOR_ID_KEY = "bpm_registered_parlor_id_v1";
     let currentLang = localStorage.getItem("bpm_lang") || "hi";
     let tileOrder = [...DEFAULT_TILE_ORDER], arrangeModeActive = false;
-    let dbRef = null, ticketsDbRef = null, isRemoteApplying = false, lastWrittenJson = "";
+    let dbRef = null, ticketsDbRef = null, sharedDocsDbRef = null, isRemoteApplying = false, lastWrittenJson = "";
     let incomeUnlocked = false, incomeSlotsExpanded = false;
     let isAppLoggedIn = Boolean(localStorage.getItem(LOGGED_IN_FLAG_KEY));
     let registeredParlorId = localStorage.getItem(REGISTERED_PARLOR_ID_KEY) || "";
@@ -917,6 +937,7 @@
     let isAppAdminPortalOpen = false, isAppAdminUnlocked = false, appAdminAuthMethod = "", activeOfferForSend = null, offerSendQueue = [], offerQueueIndex = 0;
     let supportTapCount = 0, supportTapResetTimer = null, autoLockTimer = null, lastActivityTs = Date.now(), autoUpdateModalShownForVer = "", broadcastDismissedId = "";
     let pendingPassKeyCardParlorId = "";
+    let publicDocCanvasDataUrl = "", publicDocFileName = "BPM_Document.pdf";
 
     const t = (k) => (I18N[currentLang] && I18N[currentLang][k]) || I18N.hi[k] || k;
     function applyLanguageToDom() {
@@ -1462,17 +1483,38 @@
       return doc;
     }
 
-    function openCustomerWhatsAppChatOnly(phone) {
+    function openCustomerWhatsAppWithMessage(phone, text = "") {
       const waDigits = sanitizeWhatsAppPhone(phone);
+      const encText = encodeURIComponent(text || "");
       const waUrl = waDigits.length >= 10
-        ? `https://api.whatsapp.com/send?phone=${waDigits}`
-        : `https://api.whatsapp.com/send`;
+        ? `https://api.whatsapp.com/send?phone=${waDigits}${encText ? "&text=" + encText : ""}`
+        : `https://api.whatsapp.com/send${encText ? "?text=" + encText : ""}`;
       const a = document.createElement("a");
-      a.href = waUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      a.href = waUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     }
 
-    async function deliverPdfToCustomerWhatsApp(doc, fileName, phone, shareTitle, waText) {
+    // 100% Free Realtime Database Share Link (No Firebase Storage / No Card Needed)
+    async function saveSharedDocToRealtimeDb(docPayload) {
+      if (typeof firebase === "undefined" || typeof firebase.database !== "function") return "";
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      const baseOrigin = window.location.origin && window.location.origin.startsWith("http")
+        ? (window.location.origin + window.location.pathname)
+        : "";
+      if (!baseOrigin) return "";
+
+      const docId = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const ref = firebase.database().ref("bpm_shared_docs/" + docId);
+      const savePromise = ref.set({ ...docPayload, createdAt: Date.now() }).then(() => `${baseOrigin}?doc=${docId}`);
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 10000));
+      return await Promise.race([savePromise, timeoutPromise]);
+    }
+
+    async function deliverPdfToCustomerWhatsApp(doc, fileName, phone, shareTitle, waText, sharedDocPayload = null) {
       if (!doc) return showToast("PDF तैयार नहीं हो सकी");
 
       const tenDigit = normalizeTenDigitPhone(phone);
@@ -1480,11 +1522,9 @@
 
       if (tenDigit) {
         copyTextToClipboardSafe(waDigits || tenDigit);
-        showToast(`Copied · ${tenDigit} के लिए PDF तैयार की जा रही है`, 3500);
-      } else {
-        showToast("PDF तैयार की जा रही है...", 3000);
       }
 
+      // 1. Native Android Bridge (if running inside custom APK wrapper)
       try {
         const dataUri = doc.output("datauristring");
         const base64Pdf = dataUri.split(",")[1] || "";
@@ -1495,17 +1535,29 @@
         }
       } catch (e) {}
 
+      // 2. 100% Free Firebase Realtime Database Link -> Direct Customer WhatsApp Send Box
+      if (sharedDocPayload) {
+        showToast(tenDigit ? `PDF लिंक तैयार हो रहा है (${tenDigit})...` : "PDF लिंक तैयार हो रहा है...", 4500);
+        try {
+          const shareUrl = await saveSharedDocToRealtimeDb(sharedDocPayload);
+          if (shareUrl) {
+            const fullMsg = `${waText}\n\n📄 *PDF देखें / डाउनलोड करें:*\n${shareUrl}`;
+            showToast(`लिंक तैयार! ${tenDigit ? tenDigit + " के " : ""}WhatsApp में खुल रहा है ✓`, 3500);
+            openCustomerWhatsAppWithMessage(waDigits || tenDigit, fullMsg);
+            return;
+          }
+        } catch (err) {
+          console.warn("Realtime DB share failed:", err);
+        }
+      }
+
+      // 3. Offline / Fallback: Web Share or Download + Open Customer Chat
       const blob = doc.output("blob");
       const pdfFile = new File([blob], fileName, { type: "application/pdf" });
-
       if (typeof navigator.share === "function") {
         try {
           if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
-            await navigator.share({
-              files: [pdfFile],
-              title: shareTitle,
-              text: waText
-            });
+            await navigator.share({ files: [pdfFile], title: shareTitle, text: waText });
             return;
           }
         } catch (err) {
@@ -1523,7 +1575,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 8000);
 
       if (waDigits.length >= 10) {
-        setTimeout(() => openCustomerWhatsAppChatOnly(tenDigit), 450);
+        setTimeout(() => openCustomerWhatsAppWithMessage(tenDigit, waText), 450);
       }
     }
 
@@ -1544,8 +1596,14 @@
       if (targetPhone && s.consumerPhone !== targetPhone) s.consumerPhone = targetPhone;
       const receiptNo = String(s.id || "").replace(/\D/g, "").slice(-6) || "0043";
       const fileName = `Receipt_RCP${receiptNo}.pdf`;
-      const msg = `*${p.name}* (${p.city || ""})\n${s.consumerName} जी, आपकी *${s.name}* रसीद (₹${s.amount}) तैयार है।`;
-      createReceiptPdfWithHindiAndLogo(p, s, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg));
+      const msg = `*${p.name}* (${p.city || ""})\n${s.consumerName} जी, आपकी *${s.name}* की रसीद (₹${s.amount}) तैयार है।`;
+      const payload = {
+        type: "RECEIPT",
+        fileName,
+        parlor: { name: p.name, code: p.code, city: p.city || "", mobile: p.mobile || "", logoDataUrl: p.logoDataUrl || "" },
+        service: s
+      };
+      createReceiptPdfWithHindiAndLogo(p, s, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
     }
 
     function createOfferPdfWithHindiAndLogo(p, offer, onReady) {
@@ -1574,10 +1632,85 @@
       const targetPhone = getSelectedOfferTargetPhone(p, phone);
       const fileName = `Offer_${String(offer.title || "Offer").replace(/\s+/g, "_")}.pdf`;
       const msg = `*${p.name}* (${p.city || ""})\nखास ऑफ़र: *${offer.title}*${offer.desc ? " (" + offer.desc + ")" : ""}`;
-      createOfferPdfWithHindiAndLogo(p, offer, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg));
+      const payload = {
+        type: "OFFER",
+        fileName,
+        parlor: { name: p.name, code: p.code, city: p.city || "", mobile: p.mobile || "", logoDataUrl: p.logoDataUrl || "" },
+        offer: { title: offer.title, desc: offer.desc || "" }
+      };
+      createOfferPdfWithHindiAndLogo(p, offer, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
     }
-    const downloadActiveOfferPdf = () => activeOfferForSend && shareOfferPdfViaWhatsApp(activeOfferForSend, "");
+
+    function downloadActiveOfferPdf() {
+      if (!activeOfferForSend) return;
+      const p = getCurrentParlor();
+      const fileName = `Offer_${String(activeOfferForSend.title || "Offer").replace(/\s+/g, "_")}.pdf`;
+      createOfferPdfWithHindiAndLogo(p, activeOfferForSend, (doc) => {
+        if (!doc) return showToast("PDF तैयार नहीं हो सकी");
+        doc.save(fileName);
+        showToast(`${fileName} डाउनलोड हो गई`);
+      });
+    }
     const sendActiveOfferPdfToWhatsApp = () => activeOfferForSend && shareOfferPdfViaWhatsApp(activeOfferForSend, "");
+
+    // PUBLIC CUSTOMER VIEWER HANDLER (?doc=ID)
+    function downloadPublicDocPdf() {
+      if (!publicDocCanvasDataUrl) return showToast("PDF अभी तैयार नहीं है");
+      const doc = buildPdfFromCanvasDataUrl(publicDocCanvasDataUrl);
+      if (doc) {
+        doc.save(publicDocFileName || "BPM_Document.pdf");
+        showToast("PDF डाउनलोड हो रही है ✓");
+      }
+    }
+
+    function checkAndLoadPublicSharedDoc() {
+      const params = new URLSearchParams(window.location.search);
+      const docId = params.get("doc");
+      if (!docId) return false;
+
+      document.getElementById("motivationOverlay")?.classList.add("hidden");
+      document.getElementById("appAuthGate")?.classList.add("hidden");
+      document.getElementById("mainAppShell")?.classList.add("hidden");
+      document.getElementById("publicDocViewer")?.classList.remove("hidden");
+
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        firebase.database().ref("bpm_shared_docs/" + docId).once("value").then((snap) => {
+          const data = snap.val();
+          if (!data) {
+            document.getElementById("publicDocTitle").textContent = "डॉक्यूमेंट नहीं मिला";
+            document.getElementById("publicDocSub").textContent = "यह लिंक पुराना या अमान्य है।";
+            return;
+          }
+          publicDocFileName = data.fileName || "BPM_Document.pdf";
+          const parlor = data.parlor || { name: "BPM Parlor", code: "BPM", city: "", mobile: "", logoDataUrl: "" };
+          const img = new Image();
+          const renderNow = (logoEl) => {
+            if (data.type === "OFFER") {
+              document.getElementById("publicDocTypeBadge").textContent = "Special Offer";
+              document.getElementById("publicDocTitle").textContent = `${parlor.name} — ${data.offer?.title || "Offer"}`;
+              document.getElementById("publicDocSub").textContent = parlor.city || "";
+              publicDocCanvasDataUrl = renderOfferPosterDataUrl(parlor, data.offer || {}, logoEl);
+            } else {
+              document.getElementById("publicDocTypeBadge").textContent = "Service Receipt";
+              document.getElementById("publicDocTitle").textContent = `${parlor.name} — रसीद`;
+              document.getElementById("publicDocSub").textContent = `${data.service?.consumerName || ""} · ${data.service?.date || ""}`;
+              publicDocCanvasDataUrl = renderReceiptSheetDataUrl(parlor, data.service || {}, logoEl);
+            }
+            const previewEl = document.getElementById("publicDocPreviewImg");
+            previewEl.src = publicDocCanvasDataUrl;
+            previewEl.classList.remove("hidden");
+          };
+          img.onload = () => renderNow(img);
+          img.onerror = () => renderNow(null);
+          img.src = getParlorLogoForPdf(parlor);
+        }).catch(() => {
+          document.getElementById("publicDocTitle").textContent = "लोड करने में समस्या";
+          document.getElementById("publicDocSub").textContent = "कृपया इंटरनेट चेक करके पेज रिफ्रेश करें।";
+        });
+      } catch (e) {}
+      return true;
+    }
 
     function openSendOfferModal(offerId, directSend = false) {
       if (!hasPermission("offersSend")) return showToast("ऑफ़र भेजने का अधिकार नहीं है");
@@ -1859,7 +1992,7 @@
         const el = document.getElementById("inc-" + k);
         if (el) {
           el.textContent = incomeUnlocked ? `₹${Math.round(v).toLocaleString("en-IN")}` : "••••••";
-          el.className = "income-val " + (incomeUnlocked ? (k === "alltime" ? "dots-green" : "dots-rose") : (k === "alltime" ? "dots-green" : "dots-rose"));
+          el.className = "income-val " + (k === "alltime" ? "dots-green" : "dots-rose");
         }
       });
     }
@@ -2240,7 +2373,10 @@
     function initFirebaseLiveSync() {
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-        const db = firebase.database(); dbRef = db.ref("bpm_cloud_state"); ticketsDbRef = db.ref("bpm_support_tickets");
+        const db = firebase.database();
+        dbRef = db.ref("bpm_cloud_state");
+        ticketsDbRef = db.ref("bpm_support_tickets");
+        sharedDocsDbRef = db.ref("bpm_shared_docs");
         dbRef.on("value", (snap) => {
           const val = snap.val();
           if (val) { isRemoteApplying = true; appState = normalizeState(val); lastWrittenJson = JSON.stringify(appState); localStorage.setItem(STORAGE_KEY, lastWrittenJson); renderAll(); isRemoteApplying = false; }
@@ -2249,11 +2385,13 @@
       } catch (e) { setSyncStatus("offline", "Local Mode"); }
     }
 
-    showDailyMotivationCardIfDue();
-    renderAll();
-    ["pointerdown", "touchstart", "click", "keydown", "scroll"].forEach((ev) => window.addEventListener(ev, resetInactivityAutoLock, { passive: true }));
-    resetInactivityAutoLock();
-    initFirebaseLiveSync();
+    if (!checkAndLoadPublicSharedDoc()) {
+      showDailyMotivationCardIfDue();
+      renderAll();
+      ["pointerdown", "touchstart", "click", "keydown", "scroll"].forEach((ev) => window.addEventListener(ev, resetInactivityAutoLock, { passive: true }));
+      resetInactivityAutoLock();
+      initFirebaseLiveSync();
+    }
   </script>
 </body>
 </html>
