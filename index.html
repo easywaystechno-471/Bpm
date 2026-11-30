@@ -1630,15 +1630,44 @@
     function shareOfferPdfViaWhatsApp(offer, phone = "") {
       const p = getCurrentParlor();
       const targetPhone = getSelectedOfferTargetPhone(p, phone);
-      const fileName = `Offer_${String(offer.title || "Offer").replace(/\s+/g, "_")}.pdf`;
+      const waDigits = sanitizeWhatsAppPhone(targetPhone);
+      const fileName = `Offer_${String(offer.title || "Offer").replace(/\s+/g, "_")}.png`;
       const msg = `*${p.name}* (${p.city || ""})\nखास ऑफ़र: *${offer.title}*${offer.desc ? " (" + offer.desc + ")" : ""}`;
-      const payload = {
-        type: "OFFER",
-        fileName,
-        parlor: { name: p.name, code: p.code, city: p.city || "", mobile: p.mobile || "", logoDataUrl: p.logoDataUrl || "" },
-        offer: { title: offer.title, desc: offer.desc || "" }
+
+      const sendCanvasAsImage = (logoImgEl) => {
+        const dataUrl = renderOfferPosterDataUrl(p, offer, logoImgEl);
+        const base64Img = dataUrl.split(",")[1] || "";
+        const bridge = window.BPMNative || window.Android || window.AndroidInterface;
+
+        // 1. Native APK से सीधे WhatsApp में PNG इमेज भेजें
+        if (bridge && typeof bridge.sendImageToWhatsApp === "function") {
+          bridge.sendImageToWhatsApp(base64Img, fileName, waDigits, msg);
+          return;
+        }
+
+        // 2. ब्राउज़र फ़ॉलबैक: इमेज शेयर या डाउनलोड
+        fetch(dataUrl).then((r) => r.blob()).then(async (blob) => {
+          const imgFile = new File([blob], fileName, { type: "image/png" });
+          if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [imgFile] }))) {
+            try {
+              await navigator.share({ files: [imgFile], title: offer.title, text: msg });
+              return;
+            } catch (e) { if (e?.name === "AbortError") return; }
+          }
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          if (waDigits.length >= 10) setTimeout(() => openCustomerWhatsAppWithMessage(targetPhone, msg), 450);
+        });
       };
-      createOfferPdfWithHindiAndLogo(p, offer, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
+
+      const img = new Image();
+      img.onload = () => sendCanvasAsImage(img);
+      img.onerror = () => sendCanvasAsImage(null);
+      img.src = getParlorLogoForPdf(p);
     }
 
     function downloadActiveOfferPdf() {
