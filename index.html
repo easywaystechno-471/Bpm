@@ -27,7 +27,7 @@
     .auth-gate-wrap{max-width:540px;margin:10px auto 20px;padding:0 14px}
     .hidden{display:none!important}
 
-    /* PUBLIC RECEIPT / OFFER VIEWER */
+    /* PUBLIC RECEIPT / OFFER / APPOINTMENT VIEWER */
     .public-doc-wrap{max-width:540px;margin:14px auto 30px;padding:0 14px}
     .public-doc-card{background:#fff;border:2px solid #f0c2d8;border-radius:20px;padding:16px;box-shadow:var(--shadow);text-align:center}
     .public-doc-img{width:100%;height:auto;border-radius:14px;border:1px solid #f2d9e6;margin:12px 0;display:block}
@@ -142,7 +142,7 @@
   </style>
 </head>
 <body>
-  <!-- PUBLIC CUSTOMER RECEIPT / OFFER VIEWER (Opens via ?doc=ID without Login) -->
+  <!-- PUBLIC CUSTOMER RECEIPT / OFFER / APPOINTMENT VIEWER (Opens via ?doc=ID without Login) -->
   <section id="publicDocViewer" class="public-doc-wrap hidden">
     <div class="public-doc-card">
       <div class="entry-top-strip">
@@ -571,7 +571,10 @@
       <!-- TAB 6: APPOINTMENTS -->
       <section id="tab-appointments" class="tab-view hidden">
         <div class="card">
-          <div class="section-title"><span data-t="newAppTitle">📅 नया अपॉइंटमेंट</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
+          <div class="section-title">
+            <span data-t="newAppTitle">📅 नया अपॉइंटमेंट (PDF Slip)</span>
+            <div class="row-btns"><span class="badge badge-trial">PDF Slip</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
+          </div>
           <div class="field"><label data-t="searchCustLbl">कस्टमर सर्च करें *</label><input id="appSearchInput" class="input" oninput="renderAppointmentCustomerSearch()" /></div>
           <div id="appCustomerSearchResults" class="search-box"></div>
           <div class="field"><label data-t="selCustLbl">चयनित कस्टमर *</label><select id="appSavedConsumerSelect" onchange="onAppointmentCustomerPick(this.value)"></select></div>
@@ -579,14 +582,21 @@
             <div class="field"><label data-t="custNameLbl">क्लाइंट नाम *</label><input id="appClientName" class="input" readonly /></div>
             <div class="field"><label data-t="mobileLbl">मोबाइल *</label><input id="appClientPhone" class="input" readonly /></div>
           </div>
-          <div class="field"><label data-t="srvNameLbl">सर्विस / पैकेज *</label><input id="appServiceType" class="input" /></div>
+          <div class="field"><label data-t="srvNameLbl">सर्विस / पैकेज *</label><input id="appServiceType" class="input" placeholder="Bridal Makeup / Facial" /></div>
           <div class="grid-2">
             <div class="field"><label data-t="dateLbl">तारीख *</label><input id="appDate" class="input" type="date" /></div>
             <div class="field"><label data-t="timeLbl">समय *</label><input id="appTime" class="input" type="time" /></div>
           </div>
-          <button class="btn btn-primary btn-block" onclick="addAppointment()" data-t="fixAppBtn">अपॉइंटमेंट फिक्स करें</button>
+          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="appAutoSendPdfCheck" checked /><span>अपॉइंटमेंट फिक्स होते ही PDF स्लिप बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
+          <button class="btn btn-whatsapp btn-block" onclick="addAppointment()" data-t="fixAppBtn">अपॉइंटमेंट फिक्स करें & Send PDF</button>
         </div>
-        <div class="card"><div class="section-title"><span data-t="fixedAppTitle">तय किए गए अपॉइंटमेंट्स</span></div><div id="appointmentsList"></div></div>
+        <div class="card">
+          <div class="section-title">
+            <span data-t="fixedAppTitle">तय किए गए अपॉइंटमेंट्स (Fixed Appointments)</span>
+            <span class="badge badge-trial" id="fixedAppointmentsCountBadge">0</span>
+          </div>
+          <div id="appointmentsList"></div>
+        </div>
       </section>
 
       <!-- TAB 7: REMINDERS -->
@@ -879,8 +889,8 @@
         offerTargetCustLbl: "कस्टमर चुनें (Customer Data से Saved Number) *",
         offerTitleLbl: "ऑफ़र का नाम *", offerDescLbl: "ऑफ़र की जानकारी / रेट", saveOfferPdfBtn: "Save & Send Image on WhatsApp",
         activeOffersTitle: "एक्टिव ऑफ़र्स (Image)", saveCustTitle: "👩 कस्टमर डेटा सेव करें", custNameLbl: "कस्टमर का नाम *",
-        notesLbl: "नोट्स / पसंद", saveCustBtn: "कस्टमर सेव करें", newAppTitle: "📅 नया अपॉइंटमेंट",
-        dateLbl: "तारीख *", timeLbl: "समय *", fixAppBtn: "अपॉइंटमेंट फिक्स करें", fixedAppTitle: "तय किए गए अपॉइंटमेंट्स",
+        notesLbl: "नोट्स / पसंद", saveCustBtn: "कस्टमर सेव करें", newAppTitle: "📅 नया अपॉइंटमेंट (PDF Slip)",
+        dateLbl: "तारीख *", timeLbl: "समय *", fixAppBtn: "अपॉइंटमेंट फिक्स करें & Send PDF", fixedAppTitle: "तय किए गए अपॉइंटमेंट्स (Fixed Appointments)",
         remTitle: "🔔 ज़रूरी रिमाइंडर", asstTitle: "✨ BPM असिस्टेंट", askBtn: "पूछें",
         subjLbl: "समस्या का विषय *", probLbl: "समस्या लिखें *", sendTktBtn: "App Admin को टिकट भेजें",
         navHome: "होम (Home)", navSrv: "सर्विस", navRem: "रिमाइंडर", navAsst: "BPM असिस्टेंट", navSup: "सपोर्ट",
@@ -916,8 +926,8 @@
         offerTargetCustLbl: "Select Customer (Saved Number from Customer Data) *",
         offerTitleLbl: "Offer Title *", offerDescLbl: "Offer Details / Rate", saveOfferPdfBtn: "Save & Send Image on WhatsApp",
         activeOffersTitle: "Active Offers (Image)", saveCustTitle: "👩 Save Customer Data", custNameLbl: "Customer Name *",
-        notesLbl: "Notes / Preference", saveCustBtn: "Save Customer", newAppTitle: "📅 New Appointment",
-        dateLbl: "Date *", timeLbl: "Time *", fixAppBtn: "Fix Appointment", fixedAppTitle: "Scheduled Appointments",
+        notesLbl: "Notes / Preference", saveCustBtn: "Save Customer", newAppTitle: "📅 New Appointment (PDF Slip)",
+        dateLbl: "Date *", timeLbl: "Time *", fixAppBtn: "Fix Appointment & Send PDF", fixedAppTitle: "Fixed Appointments",
         remTitle: "🔔 Important Reminders", asstTitle: "✨ BPM Assistant", askBtn: "Ask",
         subjLbl: "Issue Subject *", probLbl: "Describe Problem *", sendTktBtn: "Send Ticket to App Admin",
         navHome: "Home", navSrv: "Services", navRem: "Reminders", navAsst: "BPM Assistant", navSup: "Support",
@@ -1475,6 +1485,54 @@
       return c.toDataURL("image/png");
     }
 
+    function renderAppointmentSlipDataUrl(p, a, logoImgEl) {
+      const scale = 2, w = 520, h = 740;
+      const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale;
+      const ctx = c.getContext("2d"); ctx.scale(scale, scale);
+      const slipNo = String(a.id || "").replace(/\D/g, "").slice(-6) || "104820";
+
+      ctx.fillStyle = "#fff8fc"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 3.5;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+
+      const logoSize = 86, logoX = (w - logoSize) / 2, logoY = 34;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 20); ctx.clip();
+      if (logoImgEl?.complete && logoImgEl.naturalWidth > 0) ctx.drawImage(logoImgEl, logoX, logoY, logoSize, logoSize);
+      ctx.restore();
+
+      ctx.fillStyle = "#880e4f"; ctx.font = "800 22px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`${p.name} (${p.code})`, w / 2, logoY + logoSize + 28);
+      ctx.fillStyle = "#6e5563"; ctx.font = "600 14px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText(`${p.city || ""}${p.mobile ? " · " + p.mobile : ""}`, w / 2, logoY + logoSize + 50);
+
+      ctx.fillStyle = "#fce7f3";
+      ctx.beginPath(); ctx.roundRect(32, 198, w - 64, 44, 14); ctx.fill();
+      ctx.fillStyle = "#c2185b"; ctx.font = "800 17px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText(`📅 अपॉइंटमेंट स्लिप · SLIP #${slipNo}`, w / 2, 226);
+
+      ctx.textAlign = "left"; ctx.fillStyle = "#24131c"; ctx.font = "700 18px 'Noto Sans Devanagari', sans-serif";
+      let y = 285;
+      const rows = [
+        `क्लाइंट का नाम: ${a.clientName}`,
+        `मोबाइल नंबर: ${a.phone || "-"}`,
+        `सर्विस / पैकेज: ${a.serviceType}`,
+        `अपॉइंटमेंट तारीख: ${a.date}`,
+        `अपॉइंटमेंट समय: ${a.time}`,
+        `स्थिति: ${a.serviceCompleted ? "पूर्ण (Completed) ✓" : "कन्फर्म (Confirmed) ✓"}`
+      ];
+      for (const r of rows) {
+        const lines = wrapCanvasLines(ctx, r, w - 64);
+        for (const ln of lines) { ctx.fillText(ln, 34, y); y += 38; }
+        y += 8;
+      }
+
+      ctx.textAlign = "center"; ctx.fillStyle = "#880e4f"; ctx.font = "700 14px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText("कृपया समय से 10 मिनट पहले पधारें — धन्यवाद!", w / 2, h - 36);
+
+      return c.toDataURL("image/png");
+    }
+
     function buildPdfFromCanvasDataUrl(dataUrl) {
       if (!window.jspdf?.jsPDF || !dataUrl) return null;
       const { jsPDF } = window.jspdf;
@@ -1602,6 +1660,33 @@
       createReceiptPdfWithHindiAndLogo(p, s, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
     }
 
+    function createAppointmentPdfWithHindiAndLogo(p, a, onReady) {
+      const img = new Image();
+      img.onload = () => {
+        const canvasUrl = renderAppointmentSlipDataUrl(p, a, img);
+        onReady(buildPdfFromCanvasDataUrl(canvasUrl));
+      };
+      img.onerror = () => onReady(buildPdfFromCanvasDataUrl(renderAppointmentSlipDataUrl(p, a, null)));
+      img.src = getParlorLogoForPdf(p);
+    }
+
+    function sendAppointmentPdfToCustomerWhatsApp(appointmentId) {
+      const p = getCurrentParlor(), a = (p.appointments || []).find((x) => x.id === appointmentId);
+      if (!a) return;
+      const targetPhone = resolveCustomerSavedPhone(p, a.clientName, a.phone);
+      if (targetPhone && a.phone !== targetPhone) a.phone = targetPhone;
+      const slipNo = String(a.id || "").replace(/\D/g, "").slice(-6) || "1048";
+      const fileName = `Appointment_APP${slipNo}.pdf`;
+      const msg = `*${p.name}* (${p.city || ""})\n${a.clientName} जी, आपका *${a.serviceType}* का अपॉइंटमेंट 📅 *${a.date}* को ⏰ *${a.time}* बजे फिक्स हो गया है।`;
+      const payload = {
+        type: "APPOINTMENT",
+        fileName,
+        parlor: { name: p.name, code: p.code, city: p.city || "", mobile: p.mobile || "", logoDataUrl: p.logoDataUrl || "" },
+        appointment: a
+      };
+      createAppointmentPdfWithHindiAndLogo(p, a, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
+    }
+
     function createOfferPdfWithHindiAndLogo(p, offer, onReady) {
       const img = new Image();
       img.onload = () => {
@@ -1713,6 +1798,11 @@
               document.getElementById("publicDocTitle").textContent = `${parlor.name} — ${data.offer?.title || "Offer"}`;
               document.getElementById("publicDocSub").textContent = parlor.city || "";
               publicDocCanvasDataUrl = renderOfferPosterDataUrl(parlor, data.offer || {}, logoEl);
+            } else if (data.type === "APPOINTMENT") {
+              document.getElementById("publicDocTypeBadge").textContent = "Appointment Slip";
+              document.getElementById("publicDocTitle").textContent = `${parlor.name} — अपॉइंटमेंट`;
+              document.getElementById("publicDocSub").textContent = `${data.appointment?.clientName || ""} · ${data.appointment?.date || ""} ${data.appointment?.time || ""}`;
+              publicDocCanvasDataUrl = renderAppointmentSlipDataUrl(parlor, data.appointment || {}, logoEl);
             } else {
               document.getElementById("publicDocTypeBadge").textContent = "Service Receipt";
               document.getElementById("publicDocTitle").textContent = `${parlor.name} — रसीद`;
@@ -1923,11 +2013,18 @@
       document.getElementById("appClientPhone").value = c ? c.phone : "";
     }
     function addAppointment() {
-      const p = getCurrentParlor(), name = document.getElementById("appClientName").value, phone = document.getElementById("appClientPhone").value, srv = document.getElementById("appServiceType").value.trim(), date = document.getElementById("appDate").value, time = document.getElementById("appTime").value;
-      if (!name || !srv || !date || !time) return showToast("Fill all details");
-      p.appointments.unshift({ id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, reminderChecked: false, serviceCompleted: false });
+      const p = getCurrentParlor(), name = document.getElementById("appClientName").value, phone = resolveCustomerSavedPhone(p, name, document.getElementById("appClientPhone").value), srv = document.getElementById("appServiceType").value.trim(), date = document.getElementById("appDate").value, time = document.getElementById("appTime").value;
+      if (!name || !srv || !date || !time) return showToast("कस्टमर, सर्विस, तारीख और समय भरें");
+      const obj = { id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, reminderChecked: false, serviceCompleted: false };
+      p.appointments.unshift(obj);
       ["appServiceType", "appDate", "appTime"].forEach((k) => { document.getElementById(k).value = ""; });
-      persistState(true); showToast("Appointment Saved");
+      persistState(true);
+      showToast("अपॉइंटमेंट फिक्स हो गया ✓");
+      if (document.getElementById("appAutoSendPdfCheck")?.checked) sendAppointmentPdfToCustomerWhatsApp(obj.id);
+    }
+    function markAppointmentCompleted(id) {
+      const a = (getCurrentParlor().appointments || []).find((x) => x.id === id);
+      if (a) { a.serviceCompleted = !a.serviceCompleted; a.reminderChecked = true; persistState(true); showToast(a.serviceCompleted ? "अपॉइंटमेंट पूर्ण मार्क हो गया" : "अपॉइंटमेंट पुनः सक्रिय"); }
     }
 
     function getDateTriggeredReminders() {
@@ -2459,7 +2556,30 @@
 
       document.getElementById("staffList").innerHTML = p.staff.map((u) => `<div class="list-item"><div><div class="item-title">${escapeHtml(u.name)} <span class="badge badge-trial">${u.role}</span></div><div class="item-sub">ID: ${escapeHtml(u.id)} · PIN: ${escapeHtml(u.pin)}</div></div>${isAdm ? `<div class="row-btns"><button class="btn btn-soft btn-xs" onclick="startEditStaff('${u.id}')">Edit / Reset</button><button class="btn btn-danger btn-xs" onclick="deleteStaffMember('${u.id}')">Delete</button></div>` : ""}</div>`).join("");
       document.getElementById("offersList").innerHTML = p.offers.map((o) => `<div class="list-item"><div><div class="item-title">${escapeHtml(o.title)}</div><div class="item-sub">${escapeHtml(o.desc || "")}${o.targetPhone ? " · 📞 " + escapeHtml(o.targetPhone) : ""}</div></div><div class="row-btns"><button class="btn btn-whatsapp btn-xs" onclick="openSendOfferModal('${o.id}',true)">Send Image</button><button class="btn btn-soft btn-xs" onclick="openSendOfferModal('${o.id}',false)">Select</button></div></div>`).join("");
-      document.getElementById("appointmentsList").innerHTML = p.appointments.map((a) => `<div class="list-item"><div><div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)}</div><div class="item-sub">${a.date} ${a.time}</div></div></div>`).join("") || `<div class="item-sub">No appointments.</div>`;
+
+      const sortedApps = [...(p.appointments || [])].sort((a, b) => `${a.date || ""} ${a.time || ""}`.localeCompare(`${b.date || ""} ${b.time || ""}`));
+      const appCountEl = document.getElementById("fixedAppointmentsCountBadge");
+      if (appCountEl) appCountEl.textContent = String(sortedApps.length);
+      const todayStr = getLocalDateStr();
+      document.getElementById("appointmentsList").innerHTML = sortedApps.length ? sortedApps.map((a) => {
+        const phoneStr = resolveCustomerSavedPhone(p, a.clientName, a.phone);
+        const statusBadge = a.serviceCompleted
+          ? `<span class="badge badge-active">Completed ✓</span>`
+          : (a.date === todayStr ? `<span class="badge badge-warn">Today</span>` : `<span class="badge badge-trial">Confirmed</span>`);
+        return `
+          <div class="list-item">
+            <div style="flex:1;min-width:200px;">
+              <div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)} ${statusBadge}</div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(a.time || "-")}</strong>${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
+            </div>
+            <div class="row-btns">
+              <button class="btn btn-whatsapp btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${a.id}')">Send PDF on WhatsApp</button>
+              ${phoneStr ? `<a class="btn btn-call btn-xs" href="tel:${escapeHtml(phoneStr)}">Call</a>` : ""}
+              <button class="btn btn-soft btn-xs" onclick="markAppointmentCompleted('${a.id}')">${a.serviceCompleted ? "Reopen" : "Done ✓"}</button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<div class="item-sub">अभी कोई अपॉइंटमेंट फिक्स नहीं है।</div>`;
     }
 
     function openSectionTab(tab) {
