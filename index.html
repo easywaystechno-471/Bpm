@@ -433,7 +433,7 @@
           </div>
         </div>
 
-        <!-- PIN INCOME SLOTS (Auto-Locked when switching sections) -->
+        <!-- PIN INCOME SLOTS (Auto-Locked when switching sections/tabs) -->
         <div class="card-rose hidden" id="parlorIncomeSection">
           <div class="section-title">
             <span data-t="incomeTitle">💰 पार्लर इनकम (मुख्य एडमिन PIN सुरक्षित)</span>
@@ -443,10 +443,10 @@
             </div>
           </div>
           <div id="incomeSlotsContainer">
-            <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label" data-t="incDaily">आज की इनकम (Daily)</div><div class="income-val dots-rose" id="inc-daily">••••••</div></div>
             <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label" data-t="incMonthly">मंथली इनकम (Monthly)</div><div class="income-val dots-rose" id="inc-monthly">••••••</div></div>
+            <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label">क्वार्टरली इनकम (Quarterly)</div><div class="income-val dots-rose" id="inc-quarterly">••••••</div></div>
             <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label" data-t="incHalfYearly">छमाही इनकम (Half-Yearly)</div><div class="income-val dots-rose" id="inc-halfyearly">••••••</div></div>
-            <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label" data-t="incAnnually">सालाना इनकम (Annual)</div><div class="income-val dots-rose" id="inc-annually">••••••</div></div>
+            <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label" data-t="incAnnually">सालाना इनकम (Yearly / Annual)</div><div class="income-val dots-rose" id="inc-annually">••••••</div></div>
             <div class="income-row" onclick="handleIncomeSlotTap()"><div class="income-label" data-t="incAlltime">अब तक की कुल इनकम (All-Time)</div><div class="income-val dots-green" id="inc-alltime">••••••</div></div>
           </div>
         </div>
@@ -546,13 +546,13 @@
       <!-- TAB 4: OFFERS -->
       <section id="tab-offers" class="tab-view hidden">
         <div class="card">
-          <div class="section-title"><span data-t="newOfferTitle">🎁 नया ऑफ़र बनाएं (Logo + PDF)</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
+          <div class="section-title"><span data-t="newOfferTitle">🎁 नया ऑफ़र बनाएं (Logo + Image)</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
           <div class="field"><label data-t="offerTargetCustLbl">कस्टमर चुनें (Customer Data से Saved Number) *</label><select id="offTargetCustomer"></select></div>
           <div class="field"><label data-t="offerTitleLbl">ऑफ़र का नाम *</label><input id="offTitle" class="input" placeholder="उदा. ब्राइडल ग्लो पैकेज" /></div>
           <div class="field"><label data-t="offerDescLbl">ऑफ़र की जानकारी / रेट</label><input id="offDesc" class="input" placeholder="उदा. फेशियल + हेयर कट विशेष ऑफर" /></div>
-          <button class="btn btn-whatsapp btn-block" onclick="addOffer()" data-t="saveOfferPdfBtn">Save & Send PDF on WhatsApp</button>
+          <button class="btn btn-whatsapp btn-block" onclick="addOffer()" data-t="saveOfferPdfBtn">Save & Send Image on WhatsApp</button>
         </div>
-        <div class="card"><div class="section-title"><span data-t="activeOffersTitle">एक्टिव ऑफ़र्स (PDF)</span></div><div id="offersList"></div></div>
+        <div class="card"><div class="section-title"><span data-t="activeOffersTitle">एक्टिव ऑफ़र्स (Image)</span></div><div id="offersList"></div></div>
       </section>
 
       <!-- TAB 5: CONSUMERS -->
@@ -736,7 +736,7 @@
   </div>
 
   <div class="modal-backdrop" id="customerServiceDetailsModal">
-    <div class="modal-box"><div class="modal-head"><strong id="csdModalTitle">Details</strong><button class="red-x" onclick="closeModal('customerServiceDetailsModal')">✕</button></div><div id="csdModalBody"></div></div>
+    <div class="modal-box"><div class="modal-head"><strong id="csdModalTitle">Service History</strong><button class="red-x" onclick="closeModal('customerServiceDetailsModal')">✕</button></div><div id="csdModalBody"></div></div>
   </div>
 
   <div class="modal-backdrop" id="standaloneSupportModal">
@@ -791,12 +791,12 @@
 
   <div class="modal-backdrop" id="sendOfferModal">
     <div class="modal-box">
-      <div class="modal-head"><strong>WhatsApp Offer (PDF)</strong><button class="red-x" onclick="closeModal('sendOfferModal')">✕</button></div>
-      <div class="card-rose"><div class="item-title" id="offerModalPdfTitle"></div><div class="item-sub" id="offerModalPdfDesc"></div><div class="row-btns" style="margin-top:8px;"><button class="btn btn-soft btn-xs" onclick="downloadActiveOfferPdf()">📄 Save PDF</button><button class="btn btn-whatsapp btn-xs" onclick="sendActiveOfferPdfToWhatsApp()">📲 Send PDF on WhatsApp</button></div></div>
+      <div class="modal-head"><strong>WhatsApp Offer (Image)</strong><button class="red-x" onclick="closeModal('sendOfferModal')">✕</button></div>
+      <div class="card-rose"><div class="item-title" id="offerModalPdfTitle"></div><div class="item-sub" id="offerModalPdfDesc"></div><div class="row-btns" style="margin-top:8px;"><button class="btn btn-soft btn-xs" onclick="downloadActiveOfferPdf()">📄 Save PDF</button><button class="btn btn-whatsapp btn-xs" onclick="sendActiveOfferPdfToWhatsApp()">📲 Send Image on WhatsApp</button></div></div>
       <div class="row-btns" style="margin-bottom:8px;"><button class="btn btn-soft btn-sm" style="flex:1;" onclick="toggleAllOfferConsumers(true)">☑ Select All</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="toggleAllOfferConsumers(false)">☐ Clear</button></div>
       <div id="offerConsumerChecklist" style="max-height:180px;overflow-y:auto;margin-bottom:9px;"></div>
-      <div id="offerQueueBar" class="card-rose hidden"><div class="item-title" id="offerQueueStatus"></div><button class="btn btn-whatsapp btn-sm btn-block" style="margin-top:6px;" onclick="sendNextQueuedOffer()">Next Customer PDF</button></div>
-      <button class="btn btn-whatsapp btn-block" onclick="startOfferBroadcastQueue()">🚀 Send PDF to Selected (<span id="selectedConsumerCount">0</span>)</button>
+      <div id="offerQueueBar" class="card-rose hidden"><div class="item-title" id="offerQueueStatus"></div><button class="btn btn-whatsapp btn-sm btn-block" style="margin-top:6px;" onclick="sendNextQueuedOffer()">Next Customer Image</button></div>
+      <button class="btn btn-whatsapp btn-block" onclick="startOfferBroadcastQueue()">🚀 Send Image to Selected (<span id="selectedConsumerCount">0</span>)</button>
     </div>
   </div>
 
@@ -864,8 +864,8 @@
         updateAvail: "🚀 नया ऐप अपडेट उपलब्ध है", onlineLayout: "🟢 Online Buttons Layout", moveBtns: "🟢 Move Buttons",
         addStaffBtn: "+ Staff ID / PIN", pinLockBtn: "PIN लॉक करें", switchParlorBtn: "Switch / Naya Parlor",
         incomeTitle: "💰 पार्लर इनकम (मुख्य एडमिन PIN सुरक्षित)",
-        incDaily: "आज की इनकम (Daily)", incMonthly: "मंथली इनकम (Monthly)", incHalfYearly: "छमाही इनकम (Half-Yearly)",
-        incAnnually: "सालाना इनकम (Annual)", incAlltime: "अब तक की कुल इनकम (All-Time)",
+        incMonthly: "मंथली इनकम (Monthly)", incHalfYearly: "छमाही इनकम (Half-Yearly)",
+        incAnnually: "सालाना इनकम (Yearly / Annual)", incAlltime: "अब तक की कुल इनकम (All-Time)",
         totCust: "कुल कस्टमर", totSrv: "कुल सर्विस", dueListTitle: "⏰ बाकी पैसे की लिस्ट (Due Payments)",
         allSrvTitle: "💆‍♀️ दी गई सभी सर्विसेज (PDF Receipt)", newSrvBtn: "+ नई सर्विस",
         savedCustTitle: "👩 सेव कस्टमर्स की लिस्ट", giveSrvTitle: "💆‍♀️ कस्टमर चुनें व सर्विस दें",
@@ -875,10 +875,10 @@
         autoWaPdfLbl: "सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें",
         saveAndSendPdfBtn: "Save & Send PDF on WhatsApp",
         staffGenTitle: "👑 Staff ID और Staff PIN जनरेट / रीसेट करें", staffNameLbl: "Staff / User नाम *", saveStaffBtn: "Staff ID व PIN Save / Reset करें",
-        regStaffListTitle: "रजिस्टर्ड स्टाफ और एडमिन", newOfferTitle: "🎁 नया ऑफ़र बनाएं (Logo + PDF)",
+        regStaffListTitle: "रजिस्टर्ड स्टाफ और एडमिन", newOfferTitle: "🎁 नया ऑफ़र बनाएं (Logo + Image)",
         offerTargetCustLbl: "कस्टमर चुनें (Customer Data से Saved Number) *",
-        offerTitleLbl: "ऑफ़र का नाम *", offerDescLbl: "ऑफ़र की जानकारी / रेट", saveOfferPdfBtn: "Save & Send PDF on WhatsApp",
-        activeOffersTitle: "एक्टिव ऑफ़र्स (PDF)", saveCustTitle: "👩 कस्टमर डेटा सेव करें", custNameLbl: "कस्टमर का नाम *",
+        offerTitleLbl: "ऑफ़र का नाम *", offerDescLbl: "ऑफ़र की जानकारी / रेट", saveOfferPdfBtn: "Save & Send Image on WhatsApp",
+        activeOffersTitle: "एक्टिव ऑफ़र्स (Image)", saveCustTitle: "👩 कस्टमर डेटा सेव करें", custNameLbl: "कस्टमर का नाम *",
         notesLbl: "नोट्स / पसंद", saveCustBtn: "कस्टमर सेव करें", newAppTitle: "📅 नया अपॉइंटमेंट",
         dateLbl: "तारीख *", timeLbl: "समय *", fixAppBtn: "अपॉइंटमेंट फिक्स करें", fixedAppTitle: "तय किए गए अपॉइंटमेंट्स",
         remTitle: "🔔 ज़रूरी रिमाइंडर", asstTitle: "✨ BPM असिस्टेंट", askBtn: "पूछें",
@@ -901,8 +901,8 @@
         updateAvail: "🚀 New App Update Available", onlineLayout: "🟢 Online Buttons Layout", moveBtns: "🟢 Move Buttons",
         addStaffBtn: "+ Staff ID / PIN", pinLockBtn: "PIN Lock", switchParlorBtn: "Switch / New Parlor",
         incomeTitle: "💰 Parlor Income (Primary Admin PIN Protected)",
-        incDaily: "Today's Income (Daily)", incMonthly: "Monthly Income", incHalfYearly: "Half-Yearly Income",
-        incAnnually: "Annual Income", incAlltime: "Total Income (All-Time)",
+        incMonthly: "Monthly Income", incHalfYearly: "Half-Yearly Income",
+        incAnnually: "Yearly / Annual Income", incAlltime: "Total Income (All-Time)",
         totCust: "Total Customers", totSrv: "Total Services", dueListTitle: "⏰ Due Payments List",
         allSrvTitle: "💆‍♀️ All Services Given (PDF Receipt)", newSrvBtn: "+ New Service",
         savedCustTitle: "👩 Saved Customers List", giveSrvTitle: "💆‍♀️ Select Customer & Give Service",
@@ -912,10 +912,10 @@
         autoWaPdfLbl: "Generate PDF & open directly in customer's WhatsApp Send box",
         saveAndSendPdfBtn: "Save & Send PDF on WhatsApp",
         staffGenTitle: "👑 Generate / Reset Staff ID & PIN", staffNameLbl: "Staff / User Name *", saveStaffBtn: "Save / Reset Staff ID & PIN",
-        regStaffListTitle: "Registered Staff & Admin", newOfferTitle: "🎁 Create New Offer (Logo + PDF)",
+        regStaffListTitle: "Registered Staff & Admin", newOfferTitle: "🎁 Create New Offer (Logo + Image)",
         offerTargetCustLbl: "Select Customer (Saved Number from Customer Data) *",
-        offerTitleLbl: "Offer Title *", offerDescLbl: "Offer Details / Rate", saveOfferPdfBtn: "Save & Send PDF on WhatsApp",
-        activeOffersTitle: "Active Offers (PDF)", saveCustTitle: "👩 Save Customer Data", custNameLbl: "Customer Name *",
+        offerTitleLbl: "Offer Title *", offerDescLbl: "Offer Details / Rate", saveOfferPdfBtn: "Save & Send Image on WhatsApp",
+        activeOffersTitle: "Active Offers (Image)", saveCustTitle: "👩 Save Customer Data", custNameLbl: "Customer Name *",
         notesLbl: "Notes / Preference", saveCustBtn: "Save Customer", newAppTitle: "📅 New Appointment",
         dateLbl: "Date *", timeLbl: "Time *", fixAppBtn: "Fix Appointment", fixedAppTitle: "Scheduled Appointments",
         remTitle: "🔔 Important Reminders", asstTitle: "✨ BPM Assistant", askBtn: "Ask",
@@ -1498,7 +1498,6 @@
       document.body.removeChild(a);
     }
 
-    // 100% Free Realtime Database Share Link (No Firebase Storage / No Card Needed)
     async function saveSharedDocToRealtimeDb(docPayload) {
       if (typeof firebase === "undefined" || typeof firebase.database !== "function") return "";
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
@@ -1524,7 +1523,6 @@
         copyTextToClipboardSafe(waDigits || tenDigit);
       }
 
-      // 1. Native Android Bridge (if running inside custom APK wrapper)
       try {
         const dataUri = doc.output("datauristring");
         const base64Pdf = dataUri.split(",")[1] || "";
@@ -1535,7 +1533,6 @@
         }
       } catch (e) {}
 
-      // 2. 100% Free Firebase Realtime Database Link -> Direct Customer WhatsApp Send Box
       if (sharedDocPayload) {
         showToast(tenDigit ? `PDF लिंक तैयार हो रहा है (${tenDigit})...` : "PDF लिंक तैयार हो रहा है...", 4500);
         try {
@@ -1551,7 +1548,6 @@
         }
       }
 
-      // 3. Offline / Fallback: Web Share or Download + Open Customer Chat
       const blob = doc.output("blob");
       const pdfFile = new File([blob], fileName, { type: "application/pdf" });
       if (typeof navigator.share === "function") {
@@ -1639,13 +1635,11 @@
         const base64Img = dataUrl.split(",")[1] || "";
         const bridge = window.BPMNative || window.Android || window.AndroidInterface;
 
-        // 1. Native APK से सीधे WhatsApp में PNG इमेज भेजें
         if (bridge && typeof bridge.sendImageToWhatsApp === "function") {
           bridge.sendImageToWhatsApp(base64Img, fileName, waDigits, msg);
           return;
         }
 
-        // 2. ब्राउज़र फ़ॉलबैक: इमेज शेयर या डाउनलोड
         fetch(dataUrl).then((r) => r.blob()).then(async (blob) => {
           const imgFile = new File([blob], fileName, { type: "image/png" });
           if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [imgFile] }))) {
@@ -1682,7 +1676,6 @@
     }
     const sendActiveOfferPdfToWhatsApp = () => activeOfferForSend && shareOfferPdfViaWhatsApp(activeOfferForSend, "");
 
-    // PUBLIC CUSTOMER VIEWER HANDLER (?doc=ID)
     function downloadPublicDocPdf() {
       if (!publicDocCanvasDataUrl) return showToast("PDF अभी तैयार नहीं है");
       const doc = buildPdfFromCanvasDataUrl(publicDocCanvasDataUrl);
@@ -1745,7 +1738,7 @@
       if (!hasPermission("offersSend")) return showToast("ऑफ़र भेजने का अधिकार नहीं है");
       const p = getCurrentParlor(), offer = (p.offers || []).find((o) => o.id === offerId); if (!offer) return;
       activeOfferForSend = offer; offerSendQueue = []; offerQueueIndex = 0; document.getElementById("offerQueueBar").classList.add("hidden");
-      document.getElementById("offerModalPdfTitle").textContent = `📄 ${offer.title}`; document.getElementById("offerModalPdfDesc").textContent = offer.desc || "";
+      document.getElementById("offerModalPdfTitle").textContent = `🖼️ ${offer.title}`; document.getElementById("offerModalPdfDesc").textContent = offer.desc || "";
       if (directSend) {
         const directPhone = offer.targetPhone || getSelectedOfferTargetPhone(p, "");
         shareOfferPdfViaWhatsApp(offer, directPhone);
@@ -1762,7 +1755,7 @@
       offerQueueIndex = 0; document.getElementById("offerQueueBar").classList.remove("hidden"); sendNextQueuedOffer();
     }
     function sendNextQueuedOffer() {
-      if (offerQueueIndex >= offerSendQueue.length) { document.getElementById("offerQueueStatus").textContent = "सभी को PDF भेजी जा चुकी है!"; return; }
+      if (offerQueueIndex >= offerSendQueue.length) { document.getElementById("offerQueueStatus").textContent = "सभी को Image भेजी जा चुकी है!"; return; }
       const c = offerSendQueue[offerQueueIndex++];
       document.getElementById("offerQueueStatus").textContent = `${c.name} (${offerQueueIndex}/${offerSendQueue.length})`;
       shareOfferPdfViaWhatsApp(activeOfferForSend, c.phone);
@@ -1853,9 +1846,67 @@
 
     function openCustomerServiceDetailsModal(id) {
       const p = getCurrentParlor(), c = getCustomerById(p, id); if (!c) return;
-      const list = (p.services || []).filter((s) => s.consumerName.toLowerCase() === c.name.toLowerCase());
-      document.getElementById("csdModalTitle").textContent = `${c.name} — History`;
-      document.getElementById("csdModalBody").innerHTML = list.length ? list.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${s.date}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">PDF</button></div>`).join("") : `<div class="item-sub">No service history.</div>`;
+      const custPhone = normalizeTenDigitPhone(c.phone);
+      const list = (p.services || []).filter((s) =>
+        String(s.consumerName || "").trim().toLowerCase() === String(c.name || "").trim().toLowerCase() ||
+        (custPhone && normalizeTenDigitPhone(s.consumerPhone) === custPhone)
+      );
+      const sentOffers = (p.offers || []).filter((o) =>
+        (o.targetCustomerName && String(o.targetCustomerName).trim().toLowerCase() === String(c.name || "").trim().toLowerCase()) ||
+        (custPhone && normalizeTenDigitPhone(o.targetPhone) === custPhone)
+      );
+
+      let totalPaid = 0, totalDue = 0, totalStarsAwarded = 0, totalStarsRedeemed = 0, totalStarDiscount = 0;
+      for (const s of list) {
+        totalPaid += Number(s.paidAmount ?? s.amount ?? 0);
+        totalDue += (!s.settled && Number(s.dueAmount) > 0) ? Number(s.dueAmount) : 0;
+        totalStarsAwarded += Number(s.starsAwarded || 0);
+        totalStarsRedeemed += Number(s.starsRedeemedCount || 0);
+        totalStarDiscount += Number(s.starDeduction || 0);
+      }
+
+      const st = getCustomerStarStats(p, c.name);
+      document.getElementById("csdModalTitle").textContent = `${c.name} — Service History`;
+
+      const summaryHtml = `
+        <div class="card-rose" style="padding:10px 12px;margin-bottom:10px;">
+          <div class="item-title">📞 ${escapeHtml(c.phone || "-")} ${c.note ? "· " + escapeHtml(c.note) : ""}</div>
+          <div class="item-sub" style="margin-top:5px;color:var(--ink);">
+            <strong>कुल सर्विस:</strong> ${list.length} · <strong>कुल भुगतान:</strong> ₹${Math.round(totalPaid).toLocaleString("en-IN")} ·
+            <strong style="color:${totalDue > 0 ? "var(--bad)" : "var(--ok)"};">बाकी (Due):</strong> ₹${Math.round(totalDue).toLocaleString("en-IN")}
+          </div>
+          <div class="item-sub" style="margin-top:4px;color:var(--ink);">
+            <span class="star-yellow">★ उपलब्ध स्टार: ${st.available}</span> (मिले: +${Math.max(st.earned, totalStarsAwarded)} · उपयोग: ${Math.max(st.redeemed, totalStarsRedeemed)} स्टार / ₹${totalStarDiscount} छूट)
+          </div>
+        </div>
+      `;
+
+      const servicesHtml = list.length ? list.map((s) => {
+        const gross = Number(s.grossAmount || s.amount || 0);
+        const net = Number(s.amount || 0);
+        const paid = Number(s.paidAmount ?? net);
+        const due = (!s.settled && Number(s.dueAmount) > 0) ? Number(s.dueAmount) : 0;
+        const starsGot = Number(s.starsAwarded || 0);
+        const starsUsed = Number(s.starsRedeemedCount || 0);
+        const starDisc = Number(s.starDeduction || 0);
+        return `
+          <div class="list-item">
+            <div style="flex:1;min-width:200px;">
+              <div class="item-title">${escapeHtml(s.name)} — ₹${net} <span class="badge ${due > 0 ? "badge-warn" : "badge-active"}">${due > 0 ? "Due ₹" + due : "Paid ✓"}</span></div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(s.date || "-")}</strong> · कुल चार्ज: ₹${gross} · मिले: ₹${paid}</div>
+              <div class="item-sub">⭐ मिले स्टार: <strong>+${starsGot}</strong>${starsUsed > 0 ? ` · उपयोग स्टार: <strong>${starsUsed} (-₹${starDisc} छूट)</strong>` : ""}${due > 0 && s.promiseDate ? ` · वादा तिथि: ${escapeHtml(s.promiseDate)}` : ""}</div>
+            </div>
+            <button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">PDF</button>
+          </div>
+        `;
+      }).join("") : `<div class="item-sub" style="margin-bottom:8px;">अभी तक कोई सर्विस रिकॉर्ड नहीं है।</div>`;
+
+      const offersHtml = sentOffers.length ? `
+        <div class="section-title" style="margin-top:10px;"><span>🎁 भेजे गए ऑफ़र्स (${sentOffers.length})</span></div>
+        ${sentOffers.map((o) => `<div class="list-item"><div><div class="item-title">${escapeHtml(o.title)}</div><div class="item-sub">${escapeHtml(o.desc || "विशेष पार्लर ऑफ़र")}</div></div><button class="btn btn-whatsapp btn-xs" onclick="openSendOfferModal('${o.id}',true)">Send Image</button></div>`).join("")}
+      ` : "";
+
+      document.getElementById("csdModalBody").innerHTML = summaryHtml + servicesHtml + offersHtml;
       document.getElementById("customerServiceDetailsModal")?.classList.add("open");
     }
 
@@ -1983,6 +2034,8 @@
       incomeSlotsExpanded = true;
       closeModal("pinIncomeAuthModal");
       openSectionTab("home");
+      incomeUnlocked = true;
+      incomeSlotsExpanded = true;
       renderIncome();
       showToast("मुख्य एडमिन सत्यापित — इनकम विवरण खुल गया");
     }
@@ -2003,20 +2056,30 @@
     }
 
     function renderIncome() {
-      const p = getCurrentParlor(), show = incomeSlotsExpanded || incomeUnlocked;
+      const p = getCurrentParlor(), show = Boolean(incomeSlotsExpanded || incomeUnlocked);
       document.getElementById("parlorIncomeSection")?.classList.toggle("hidden", !show);
-      const today = getLocalDateStr(), now = new Date();
-      let daily = 0, monthly = 0, halfyearly = 0, annually = 0, alltime = 0;
-      for (const s of p.services) {
-        const amt = Number(s.paidAmount ?? s.amount ?? 0), d = new Date(s.date); alltime += amt;
-        if (s.date === today) daily += amt;
-        if (!isNaN(d) && d.getFullYear() === now.getFullYear()) {
+      if (!show) return;
+
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth();
+      const curQuarter = Math.floor(curMonth / 3);
+      const curHalf = Math.floor(curMonth / 6);
+
+      let monthly = 0, quarterly = 0, halfyearly = 0, annually = 0, alltime = 0;
+      for (const s of (p.services || [])) {
+        const amt = Number(s.paidAmount ?? s.amount ?? 0) || 0;
+        alltime += amt;
+        const rawDate = String(s.date || "").trim();
+        const d = rawDate ? new Date(rawDate.length === 10 ? rawDate + "T00:00:00" : rawDate) : null;
+        if (d && !isNaN(d.getTime()) && d.getFullYear() === curYear) {
           annually += amt;
-          if (d.getMonth() === now.getMonth()) monthly += amt;
-          if (Math.floor(d.getMonth() / 6) === Math.floor(now.getMonth() / 6)) halfyearly += amt;
+          if (d.getMonth() === curMonth) monthly += amt;
+          if (Math.floor(d.getMonth() / 3) === curQuarter) quarterly += amt;
+          if (Math.floor(d.getMonth() / 6) === curHalf) halfyearly += amt;
         }
       }
-      const vals = { daily, monthly, halfyearly, annually, alltime };
+      const vals = { monthly, quarterly, halfyearly, annually, alltime };
       Object.entries(vals).forEach(([k, v]) => {
         const el = document.getElementById("inc-" + k);
         if (el) {
@@ -2200,7 +2263,15 @@
       document.getElementById("appBroadcastBanner")?.classList.add("hidden");
     }
 
-    function triggerAppUpdateInstall() { closeModal("autoUpdateModal"); window.open(appState.appMeta?.apkUrl || APK_DIRECT_URL, "_blank"); }
+    function triggerAppUpdateInstall() {
+      closeModal("autoUpdateModal");
+      const customApk = String(appState.appMeta?.apkUrl || "").trim();
+      if (customApk && customApk !== APK_DIRECT_URL) {
+        window.open(customApk, "_blank");
+      } else {
+        window.location.href = window.location.pathname + "?v=" + Date.now();
+      }
+    }
 
     function applyAppAdminTrialExtension() {
       const p = appState.parlors[document.getElementById("extendTrialParlorSelect").value], d = Number(document.getElementById("extendTrialDaysInput").value);
@@ -2293,6 +2364,11 @@
     function moveQuickTile(key, dir) { const i = tileOrder.indexOf(key), n = i + dir; if (n >= 0 && n < tileOrder.length) { [tileOrder[i], tileOrder[n]] = [tileOrder[n], tileOrder[i]]; renderQuickTiles(); } }
     function onTileClick(k) {
       if (arrangeModeActive) return;
+      if (k !== "pin" && (incomeUnlocked || incomeSlotsExpanded)) {
+        incomeUnlocked = false;
+        incomeSlotsExpanded = false;
+        renderIncome();
+      }
       const map = { staff: () => openSectionTab("staff"), offers: () => openSectionTab("offers"), parlor: openParlorModal, pin: togglePinIncomeSlots, clients: () => openSectionTab("consumers"), appoints: () => openSectionTab("appointments"), sync: manualCloudSync, logout: logoutCurrentSession };
       map[k]?.();
     }
@@ -2369,7 +2445,7 @@
         if (prevOffCust && p.consumers.some((c) => c.id === prevOffCust)) offSel.value = prevOffCust;
       }
 
-      const clientCard = (c) => `<div class="list-item"><div><div class="item-title">${escapeHtml(c.name)}</div><div class="item-sub">${escapeHtml(c.phone)} ${c.note ? "· " + escapeHtml(c.note) : ""}</div></div><div class="row-btns"><button class="btn btn-primary btn-xs" onclick="openCustomerServiceDetailsModal('${c.id}')">Details</button><a class="btn btn-call btn-xs" href="tel:${escapeHtml(c.phone)}">Call</a><a class="btn btn-whatsapp btn-xs" target="_blank" href="https://api.whatsapp.com/send?phone=${sanitizeWhatsAppPhone(c.phone)}">WhatsApp</a><button class="btn btn-soft btn-xs" onclick="startEditConsumer('${c.id}')">Edit</button>${isAdm ? `<button class="btn btn-danger btn-xs" onclick="deleteConsumerById('${c.id}')">Delete</button>` : ""}</div></div>`;
+      const clientCard = (c) => `<div class="list-item"><div><div class="item-title">${escapeHtml(c.name)}</div><div class="item-sub">${escapeHtml(c.phone)} ${c.note ? "· " + escapeHtml(c.note) : ""}</div></div><div class="row-btns"><button class="btn btn-primary btn-xs" onclick="openCustomerServiceDetailsModal('${c.id}')">Service History</button><a class="btn btn-call btn-xs" href="tel:${escapeHtml(c.phone)}">Call</a><a class="btn btn-whatsapp btn-xs" target="_blank" href="https://api.whatsapp.com/send?phone=${sanitizeWhatsAppPhone(c.phone)}">WhatsApp</a><button class="btn btn-soft btn-xs" onclick="startEditConsumer('${c.id}')">Edit</button>${isAdm ? `<button class="btn btn-danger btn-xs" onclick="deleteConsumerById('${c.id}')">Delete</button>` : ""}</div></div>`;
       document.getElementById("consumersList").innerHTML = p.consumers.map(clientCard).join("") || `<div class="item-sub">No customers.</div>`;
       document.getElementById("homeCustomersCountBadge").textContent = String(p.consumers.length);
       document.getElementById("homeCustomersList").innerHTML = p.consumers.map(clientCard).join("") || `<div class="item-sub">No customers.</div>`;
@@ -2382,7 +2458,7 @@
       document.getElementById("servicesList").innerHTML = p.services.length ? p.services.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${escapeHtml(s.consumerName)} (${escapeHtml(resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone) || "-")}) · ${escapeHtml(s.date)}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Send PDF on WhatsApp</button></div>`).join("") : `<div class="item-sub">No services saved.</div>`;
 
       document.getElementById("staffList").innerHTML = p.staff.map((u) => `<div class="list-item"><div><div class="item-title">${escapeHtml(u.name)} <span class="badge badge-trial">${u.role}</span></div><div class="item-sub">ID: ${escapeHtml(u.id)} · PIN: ${escapeHtml(u.pin)}</div></div>${isAdm ? `<div class="row-btns"><button class="btn btn-soft btn-xs" onclick="startEditStaff('${u.id}')">Edit / Reset</button><button class="btn btn-danger btn-xs" onclick="deleteStaffMember('${u.id}')">Delete</button></div>` : ""}</div>`).join("");
-      document.getElementById("offersList").innerHTML = p.offers.map((o) => `<div class="list-item"><div><div class="item-title">${escapeHtml(o.title)}</div><div class="item-sub">${escapeHtml(o.desc || "")}${o.targetPhone ? " · 📞 " + escapeHtml(o.targetPhone) : ""}</div></div><div class="row-btns"><button class="btn btn-whatsapp btn-xs" onclick="openSendOfferModal('${o.id}',true)">Send PDF</button><button class="btn btn-soft btn-xs" onclick="openSendOfferModal('${o.id}',false)">Select</button></div></div>`).join("");
+      document.getElementById("offersList").innerHTML = p.offers.map((o) => `<div class="list-item"><div><div class="item-title">${escapeHtml(o.title)}</div><div class="item-sub">${escapeHtml(o.desc || "")}${o.targetPhone ? " · 📞 " + escapeHtml(o.targetPhone) : ""}</div></div><div class="row-btns"><button class="btn btn-whatsapp btn-xs" onclick="openSendOfferModal('${o.id}',true)">Send Image</button><button class="btn btn-soft btn-xs" onclick="openSendOfferModal('${o.id}',false)">Select</button></div></div>`).join("");
       document.getElementById("appointmentsList").innerHTML = p.appointments.map((a) => `<div class="list-item"><div><div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)}</div><div class="item-sub">${a.date} ${a.time}</div></div></div>`).join("") || `<div class="item-sub">No appointments.</div>`;
     }
 
