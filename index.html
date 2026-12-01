@@ -846,6 +846,7 @@
     };
     const APK_DIRECT_URL = "https://easywaystechno-471.github.io/Bpm/app-release.apk";
     const DAY_MS = 86400000, TRIAL_DAYS = 30, DAYS_PER_STAR = 5, AUTO_LOCK_IDLE_MS = 60000, APPOINTMENT_ADVANCE_REMINDER_DAYS = 7;
+    const SHARED_DOC_MAX_AGE_MS = 15 * DAY_MS; // 15 दिन पुराने bpm_shared_docs रिकॉर्ड हटाने की अवधि
     const PLANS = {
       monthly: { id: "monthly", label: "Monthly Plan", price: 99, days: 30 },
       quarterly: { id: "quarterly", label: "Quarterly Plan", price: 199, days: 90 },
@@ -2595,6 +2596,37 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function cleanupOldSharedDocs() {
+      if (!sharedDocsDbRef) return;
+      const lastRunKey = "bpm_shared_docs_cleanup_date";
+      const todayStr = getLocalDateStr();
+      try {
+        if (localStorage.getItem(lastRunKey) === todayStr) return;
+      } catch (e) {}
+
+      const cutoffTs = Date.now() - SHARED_DOC_MAX_AGE_MS;
+      sharedDocsDbRef
+        .orderByChild("createdAt")
+        .endAt(cutoffTs)
+        .once("value")
+        .then((snap) => {
+          if (!snap.exists()) {
+            try { localStorage.setItem(lastRunKey, todayStr); } catch (e) {}
+            return;
+          }
+          const updates = {};
+          snap.forEach((child) => {
+            updates[child.key] = null;
+          });
+          return sharedDocsDbRef.update(updates).then(() => {
+            try { localStorage.setItem(lastRunKey, todayStr); } catch (e) {}
+          });
+        })
+        .catch((err) => {
+          console.warn("Shared docs cleanup skipped:", err);
+        });
+    }
+
     function initFirebaseLiveSync() {
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
@@ -2602,6 +2634,7 @@
         dbRef = db.ref("bpm_cloud_state");
         ticketsDbRef = db.ref("bpm_support_tickets");
         sharedDocsDbRef = db.ref("bpm_shared_docs");
+        cleanupOldSharedDocs();
         dbRef.on("value", (snap) => {
           const val = snap.val();
           if (val) { isRemoteApplying = true; appState = normalizeState(val); lastWrittenJson = JSON.stringify(appState); localStorage.setItem(STORAGE_KEY, lastWrittenJson); renderAll(); isRemoteApplying = false; }
