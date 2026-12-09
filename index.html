@@ -567,11 +567,16 @@
           </div>
           <div class="grid-2">
             <div class="field"><label data-t="totChargeLbl">कुल चार्ज (₹) *</label><input id="appAmount" class="input" type="number" min="0" placeholder="0" oninput="onAppPayModeChange()" /></div>
-            <div class="field"><label data-t="paidNowLbl">अभी मिले (₹)</label><input id="appPaidNow" class="input" type="number" min="0" placeholder="0" /></div>
+            <div class="field"><label data-t="paidNowLbl">एडवांस / अभी मिले (₹)</label><input id="appPaidNow" class="input" type="number" min="0" placeholder="0" oninput="updateAppointmentBillPreview()" /></div>
           </div>
           <div class="grid-2">
             <div class="field"><label data-t="payStatusLbl">पेमेंट स्थिति</label><select id="appPayMode" onchange="onAppPayModeChange()"><option value="PAID">Paid</option><option value="LATER">Due</option><option value="PARTIAL">Partial</option></select></div>
             <div class="field"><label>Promise Date</label><input id="appPromiseDate" class="input" type="date" /></div>
+          </div>
+          <div class="bill-breakdown-box">
+            <div class="bill-line"><span>कुल चार्ज:</span><strong id="appPrevTotal">₹0</strong></div>
+            <div class="bill-line"><span>एडवांस / जमा:</span><strong id="appPrevPaid">₹0</strong></div>
+            <div class="bill-line" style="color:var(--rose-dark);"><span>बाकी बकाया:</span><strong id="appPrevDue">₹0</strong></div>
           </div>
           <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="appAutoSendPdfCheck" checked /><span>अपॉइंटमेंट फिक्स होते ही इमेज स्लिप बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
           <button class="btn btn-whatsapp btn-block" onclick="addAppointment()" data-t="fixAppBtn">अपॉइंटमेंट फिक्स करें & Send Image</button>
@@ -866,7 +871,7 @@
         allSrvTitle: "💆‍♀️ दी गई सभी सर्विसेज (Image Receipt)", newSrvBtn: "+ नई सर्विस",
         savedCustTitle: "👩 सेव कस्टमर्स की लिस्ट", giveSrvTitle: "💆‍♀️ कस्टमर चुनें व सर्विस दें",
         searchCustLbl: "1. सेव कस्टमर सर्च करें *", selCustLbl: "चयनित कस्टमर *", srvNameLbl: "2. सर्विस का नाम *",
-        totChargeLbl: "कुल चार्ज (₹) *", paidNowLbl: "अभी मिले (₹)", payStatusLbl: "पेमेंट स्थिति",
+        totChargeLbl: "कुल चार्ज (₹) *", paidNowLbl: "एडवांस / अभी मिले (₹)", payStatusLbl: "पेमेंट स्थिति",
         giveStarsLbl: "इस सर्विस पर स्टार दें", starValLbl: "1 स्टार की कीमत (₹)", netPayableLbl: "कस्टमर से लेने योग्य:",
         autoWaPdfLbl: "सेव होते ही इमेज रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें",
         saveAndSendPdfBtn: "Save & Send Image on WhatsApp",
@@ -903,7 +908,7 @@
         allSrvTitle: "💆‍♀️ All Services Given (Image Receipt)", newSrvBtn: "+ New Service",
         savedCustTitle: "👩 Saved Customers List", giveSrvTitle: "💆‍♀️ Select Customer & Give Service",
         searchCustLbl: "1. Search Saved Customer *", selCustLbl: "Selected Customer *", srvNameLbl: "2. Service Name *",
-        totChargeLbl: "Total Charge (₹) *", paidNowLbl: "Paid Now (₹)", payStatusLbl: "Payment Status",
+        totChargeLbl: "Total Charge (₹) *", paidNowLbl: "Advance / Paid Now (₹)", payStatusLbl: "Payment Status",
         giveStarsLbl: "Award Stars on Service", starValLbl: "Value of 1 Star (₹)", netPayableLbl: "Net Customer Payable:",
         autoWaPdfLbl: "Generate Image receipt & open in customer's WhatsApp Send box",
         saveAndSendPdfBtn: "Save & Send Image on WhatsApp",
@@ -1478,7 +1483,7 @@
       const totalAmt = Number(a.amount || 0);
       const paidAmt = Number(a.paidAmount || 0);
       const dueAmt = Math.max(0, Number(a.dueAmount || 0));
-      const payLabel = dueAmt <= 0 && totalAmt > 0 ? "Paid ✓" : (paidAmt > 0 ? `Partial (मिले ₹${paidAmt} · बाकी ₹${dueAmt})` : (totalAmt > 0 ? `Due (बाकी ₹${dueAmt})` : "—"));
+      const payLabel = dueAmt <= 0 && totalAmt > 0 ? "Paid ✓" : (paidAmt > 0 ? `Partial (जमा ₹${paidAmt} · बकाया ₹${dueAmt})` : (totalAmt > 0 ? `Due (बकाया ₹${dueAmt})` : "—"));
 
       ctx.fillStyle = "#fff8fc"; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 3;
@@ -1499,8 +1504,8 @@
         `मोबाइल नंबर: ${a.phone || "-"}`,
         `सर्विस / पैकेज: ${a.serviceType}`,
         `तारीख व समय: ${a.date} · ${a.time}`,
-        `कुल चार्ज: ₹${totalAmt} · अभी मिले: ₹${paidAmt}`,
-        `पेमेंट स्थिति: ${payLabel}${dueAmt > 0 && a.promiseDate ? " · वादा: " + a.promiseDate : ""}`,
+        `कुल चार्ज: ₹${totalAmt} · एडवांस / जमा: ₹${paidAmt}`,
+        `बाकी बकाया: ₹${dueAmt} · स्थिति: ${payLabel}${dueAmt > 0 && a.promiseDate ? " · वादा: " + a.promiseDate : ""}`,
         `स्थिति: ${a.serviceCompleted ? "पूर्ण (Completed) ✓" : "कन्फर्म (Confirmed) ✓"}`
       ];
       for (const r of rows) {
@@ -1584,7 +1589,7 @@
       if (targetPhone && a.phone !== targetPhone) a.phone = targetPhone;
       const slipNo = String(a.id || "").replace(/\D/g, "").slice(-6) || "1048";
       const fileName = `Appointment_APP${slipNo}.jpg`;
-      const amtInfo = Number(a.amount || 0) > 0 ? ` · चार्ज ₹${a.amount}${Number(a.dueAmount || 0) > 0 ? " (बाकी ₹" + a.dueAmount + ")" : " (Paid)"}` : "";
+      const amtInfo = Number(a.amount || 0) > 0 ? ` · कुल ₹${a.amount} · जमा ₹${Number(a.paidAmount || 0)}${Number(a.dueAmount || 0) > 0 ? " · बकाया ₹" + a.dueAmount : " (Paid)"}` : "";
       const msg = `*${p.name}* (${p.city || ""})\n${a.clientName} जी, आपका *${a.serviceType}* का अपॉइंटमेंट 📅 *${a.date}* को ⏰ *${a.time}* बजे फिक्स हो गया है${amtInfo}।`;
       const img = new Image();
       img.onload = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, img), fileName, targetPhone, fileName, msg);
@@ -1820,6 +1825,17 @@
       document.getElementById("appClientName").value = c ? c.name : "";
       document.getElementById("appClientPhone").value = c ? c.phone : "";
     }
+    function updateAppointmentBillPreview() {
+      const total = Math.max(0, Number(document.getElementById("appAmount")?.value) || 0);
+      const paid = Math.min(total, Math.max(0, Number(document.getElementById("appPaidNow")?.value) || 0));
+      const due = Math.max(0, total - paid);
+      const tEl = document.getElementById("appPrevTotal");
+      const pEl = document.getElementById("appPrevPaid");
+      const dEl = document.getElementById("appPrevDue");
+      if (tEl) tEl.textContent = `₹${total}`;
+      if (pEl) pEl.textContent = `₹${paid}`;
+      if (dEl) dEl.textContent = `₹${due}`;
+    }
     function onAppPayModeChange() {
       const total = Math.max(0, Number(document.getElementById("appAmount")?.value) || 0);
       const mode = document.getElementById("appPayMode")?.value || "PAID";
@@ -1829,6 +1845,7 @@
       if (mode !== "PAID" && !document.getElementById("appPromiseDate")?.value) {
         document.getElementById("appPromiseDate").value = document.getElementById("appDate")?.value || getLocalDateStr();
       }
+      updateAppointmentBillPreview();
     }
     function addAppointment() {
       const p = getCurrentParlor(), name = document.getElementById("appClientName").value, phone = resolveCustomerSavedPhone(p, name, document.getElementById("appClientPhone").value), srv = document.getElementById("appServiceType").value.trim(), date = document.getElementById("appDate").value, time = document.getElementById("appTime").value;
@@ -1841,6 +1858,7 @@
       const obj = { id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, amount: totalAmt, paidAmount: paidAmt, dueAmount: dueAmt, promiseDate: promDate, settled: dueAmt === 0, reminderChecked: false, serviceCompleted: false };
       p.appointments.unshift(obj);
       ["appServiceType", "appDate", "appTime", "appAmount", "appPaidNow", "appPromiseDate"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
+      updateAppointmentBillPreview();
       persistState(true);
       showToast("अपॉइंटमेंट फिक्स हो गया ✓");
       if (document.getElementById("appAutoSendPdfCheck")?.checked) sendAppointmentPdfToCustomerWhatsApp(obj.id);
@@ -2354,7 +2372,7 @@
       const sel = document.getElementById("srvConsumer"), prev = sel.value;
       sel.innerHTML = p.consumers.length ? p.consumers.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`).join("") : `<option value="Walk-in Client">Walk-in Client</option>`;
       if (prev) sel.value = prev;
-      renderServiceSearch(); renderAppointmentCustomerSearch();
+      renderServiceSearch(); renderAppointmentCustomerSearch(); updateAppointmentBillPreview();
 
       const offSel = document.getElementById("offTargetCustomer");
       if (offSel) {
@@ -2396,7 +2414,7 @@
           <div class="list-item">
             <div style="flex:1;min-width:200px;">
               <div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)} ${statusBadge} ${payBadge}</div>
-              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(a.time || "-")}</strong>${amt > 0 ? ` · ₹${amt} (मिले ₹${Number(a.paidAmount || 0)})` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(a.time || "-")}</strong>${amt > 0 ? ` · कुल ₹${amt} · जमा ₹${Number(a.paidAmount || 0)} · बकाया ₹${due}` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
             </div>
             <div class="row-btns">
               <button class="btn btn-whatsapp btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${a.id}')">Send Image on WhatsApp</button>
