@@ -12,7 +12,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg:#fdf7fa; --surface:#fff; --surface-soft:#fff2f8; --ink:#24131c; --muted:#6e5563;
@@ -26,11 +25,6 @@
     .container{max-width:720px;margin:0 auto;padding:8px 14px 14px}
     .auth-gate-wrap{max-width:540px;margin:10px auto 20px;padding:0 14px}
     .hidden{display:none!important}
-
-    /* PUBLIC RECEIPT / OFFER / APPOINTMENT VIEWER */
-    .public-doc-wrap{max-width:540px;margin:14px auto 30px;padding:0 14px}
-    .public-doc-card{background:#fff;border:2px solid #f0c2d8;border-radius:20px;padding:16px;box-shadow:var(--shadow);text-align:center}
-    .public-doc-img{width:100%;height:auto;border-radius:14px;border:1px solid #f2d9e6;margin:12px 0;display:block}
 
     .update-banner{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border:1.5px solid #60a5fa;border-radius:16px;padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
     .broadcast-banner{background:linear-gradient(135deg,#880e4f,#4a148c);color:#fff;border:1.5px solid #f472b6;border-radius:16px;padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -142,22 +136,6 @@
   </style>
 </head>
 <body>
-  <!-- PUBLIC CUSTOMER RECEIPT / OFFER / APPOINTMENT VIEWER (Opens via ?doc=ID without Login) -->
-  <section id="publicDocViewer" class="public-doc-wrap hidden">
-    <div class="public-doc-card">
-      <div class="entry-top-strip">
-        <span class="bpm-logo-badge">✦ BPM</span>
-        <span class="badge badge-trial" id="publicDocTypeBadge">PDF Document</span>
-      </div>
-      <div class="item-title" id="publicDocTitle" style="font-size:16px;color:var(--rose-dark);margin-top:6px;">लोड हो रहा है...</div>
-      <div class="item-sub" id="publicDocSub">कृपया प्रतीक्षा करें</div>
-      <img id="publicDocPreviewImg" class="public-doc-img hidden" alt="BPM Document" />
-      <div class="row-btns" style="margin-top:10px;">
-        <button class="btn btn-primary btn-block" id="publicDocDownloadBtn" onclick="downloadPublicDocPdf()">📥 Download PDF</button>
-      </div>
-    </div>
-  </section>
-
   <!-- DAILY MOTIVATIONAL CARD -->
   <div id="motivationOverlay" class="motivation-overlay hidden">
     <div class="motivation-card">
@@ -282,7 +260,7 @@
         <div class="card">
           <div class="section-title"><span data-t="regFormTitle">🏪 रजिस्टर योर न्यू पार्लर (30 दिन Free Trial)</span><span class="badge badge-trial">New</span></div>
           <div class="field">
-            <label data-t="parlorLogoLbl">Parlor Logo (ऑफ़र व PDF रसीद में लगेगा)</label>
+            <label data-t="parlorLogoLbl">Parlor Logo (ऑफ़र, इमेज रसीद व स्लिप में लगेगा)</label>
             <div style="display:flex;align-items:center;gap:10px;">
               <img id="gateRegLogoPreview" class="logo-upload-preview" alt="Logo" />
               <input id="gateRegLogoFile" type="file" accept="image/*" class="input" style="padding:6px;" onchange="handleLogoFileUpload(event,'gateRegLogoPreview','gateRegLogoData')" />
@@ -465,7 +443,7 @@
 
         <div class="card">
           <div class="section-title">
-            <span data-t="allSrvTitle">💆‍♀️ दी गई सभी सर्विसेज (PDF Receipt)</span>
+            <span data-t="allSrvTitle">💆‍♀️ दी गई सभी सर्विसेज (Image Receipt)</span>
             <div class="row-btns"><span class="badge badge-trial" id="homeServicesCountBadge">0</span><button class="btn btn-primary btn-xs" onclick="openSectionTab('services')" data-t="newSrvBtn">+ नई सर्विस</button></div>
           </div>
           <div id="servicesList"></div>
@@ -482,7 +460,7 @@
         <div class="card">
           <div class="section-title">
             <span data-t="giveSrvTitle">💆‍♀️ कस्टमर चुनें व सर्विस दें</span>
-            <div class="row-btns"><span class="badge badge-trial">PDF Receipt</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
+            <div class="row-btns"><span class="badge badge-trial">Image Receipt</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
           </div>
           <div class="field"><label data-t="searchCustLbl">1. सेव कस्टमर सर्च करें *</label><input id="srvSearchInput" class="input" oninput="renderServiceSearch()" /></div>
           <div id="srvConsumerSearchResults" class="search-box"></div>
@@ -514,8 +492,8 @@
             <div class="bill-line" style="color:#15803d;"><span>Star Deduction:</span><strong id="prevStarDeduction">- ₹0 (0 Stars)</strong></div>
             <div class="bill-line"><span data-t="netPayableLbl">कस्टमर से लेने योग्य:</span><strong id="prevNetCustomerPayable">₹0</strong></div>
           </div>
-          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="srvAutoSendPdfCheck" checked /><span data-t="autoWaPdfLbl">सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
-          <button class="btn btn-whatsapp btn-block" onclick="saveServiceAndSendPdf()" data-t="saveAndSendPdfBtn">Save & Send PDF on WhatsApp</button>
+          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="srvAutoSendPdfCheck" checked /><span data-t="autoWaPdfLbl">सेव होते ही इमेज रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
+          <button class="btn btn-whatsapp btn-block" onclick="saveServiceAndSendPdf()" data-t="saveAndSendPdfBtn">Save & Send Image on WhatsApp</button>
         </div>
       </section>
 
@@ -532,8 +510,8 @@
             <div class="field"><label>Role</label><select id="stfRole" onchange="onStaffRoleSelectChange()"><option value="STAFF">STAFF</option><option value="ADMIN">ADMIN</option></select></div>
             <div class="field"><label>New / Staff PIN *</label><input id="stfPin" class="input" placeholder="4+ अंक" /></div>
           </div>
-          <label class="check-row"><input type="checkbox" id="permServiceBilling" checked /><span>Service Billing & PDF Receipt</span></label>
-          <label class="check-row"><input type="checkbox" id="permOffersSend" checked /><span>Offers PDF</span></label>
+          <label class="check-row"><input type="checkbox" id="permServiceBilling" checked /><span>Service Billing & Image Receipt</span></label>
+          <label class="check-row"><input type="checkbox" id="permOffersSend" checked /><span>Offers Image</span></label>
           <label class="check-row"><input type="checkbox" id="permCustomerFeed" checked /><span>Customer Data</span></label>
           <label class="check-row"><input type="checkbox" id="permDueCollect" /><span>Due Collection</span></label>
           <label class="check-row"><input type="checkbox" id="permAppointments" checked /><span>Appointments</span></label>
@@ -572,8 +550,8 @@
       <section id="tab-appointments" class="tab-view hidden">
         <div class="card">
           <div class="section-title">
-            <span data-t="newAppTitle">📅 नया अपॉइंटमेंट (PDF Slip)</span>
-            <div class="row-btns"><span class="badge badge-trial">PDF Slip</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
+            <span data-t="newAppTitle">📅 नया अपॉइंटमेंट (Image Slip + Billing)</span>
+            <div class="row-btns"><span class="badge badge-trial">Image Slip</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div>
           </div>
           <div class="field"><label data-t="searchCustLbl">कस्टमर सर्च करें *</label><input id="appSearchInput" class="input" oninput="renderAppointmentCustomerSearch()" /></div>
           <div id="appCustomerSearchResults" class="search-box"></div>
@@ -587,8 +565,16 @@
             <div class="field"><label data-t="dateLbl">तारीख *</label><input id="appDate" class="input" type="date" /></div>
             <div class="field"><label data-t="timeLbl">समय *</label><input id="appTime" class="input" type="time" /></div>
           </div>
-          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="appAutoSendPdfCheck" checked /><span>अपॉइंटमेंट फिक्स होते ही PDF स्लिप बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
-          <button class="btn btn-whatsapp btn-block" onclick="addAppointment()" data-t="fixAppBtn">अपॉइंटमेंट फिक्स करें & Send PDF</button>
+          <div class="grid-2">
+            <div class="field"><label data-t="totChargeLbl">कुल चार्ज (₹) *</label><input id="appAmount" class="input" type="number" min="0" placeholder="0" oninput="onAppPayModeChange()" /></div>
+            <div class="field"><label data-t="paidNowLbl">अभी मिले (₹)</label><input id="appPaidNow" class="input" type="number" min="0" placeholder="0" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label data-t="payStatusLbl">पेमेंट स्थिति</label><select id="appPayMode" onchange="onAppPayModeChange()"><option value="PAID">Paid</option><option value="LATER">Due</option><option value="PARTIAL">Partial</option></select></div>
+            <div class="field"><label>Promise Date</label><input id="appPromiseDate" class="input" type="date" /></div>
+          </div>
+          <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="appAutoSendPdfCheck" checked /><span>अपॉइंटमेंट फिक्स होते ही इमेज स्लिप बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
+          <button class="btn btn-whatsapp btn-block" onclick="addAppointment()" data-t="fixAppBtn">अपॉइंटमेंट फिक्स करें & Send Image</button>
         </div>
         <div class="card">
           <div class="section-title">
@@ -802,7 +788,7 @@
   <div class="modal-backdrop" id="sendOfferModal">
     <div class="modal-box">
       <div class="modal-head"><strong>WhatsApp Offer (Image)</strong><button class="red-x" onclick="closeModal('sendOfferModal')">✕</button></div>
-      <div class="card-rose"><div class="item-title" id="offerModalPdfTitle"></div><div class="item-sub" id="offerModalPdfDesc"></div><div class="row-btns" style="margin-top:8px;"><button class="btn btn-soft btn-xs" onclick="downloadActiveOfferPdf()">📄 Save PDF</button><button class="btn btn-whatsapp btn-xs" onclick="sendActiveOfferPdfToWhatsApp()">📲 Send Image on WhatsApp</button></div></div>
+      <div class="card-rose"><div class="item-title" id="offerModalPdfTitle"></div><div class="item-sub" id="offerModalPdfDesc"></div><div class="row-btns" style="margin-top:8px;"><button class="btn btn-soft btn-xs" onclick="downloadActiveOfferPdf()">🖼️ Save Image</button><button class="btn btn-whatsapp btn-xs" onclick="sendActiveOfferPdfToWhatsApp()">📲 Send Image on WhatsApp</button></div></div>
       <div class="row-btns" style="margin-bottom:8px;"><button class="btn btn-soft btn-sm" style="flex:1;" onclick="toggleAllOfferConsumers(true)">☑ Select All</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="toggleAllOfferConsumers(false)">☐ Clear</button></div>
       <div id="offerConsumerChecklist" style="max-height:180px;overflow-y:auto;margin-bottom:9px;"></div>
       <div id="offerQueueBar" class="card-rose hidden"><div class="item-title" id="offerQueueStatus"></div><button class="btn btn-whatsapp btn-sm btn-block" style="margin-top:6px;" onclick="sendNextQueuedOffer()">Next Customer Image</button></div>
@@ -846,7 +832,6 @@
     };
     const APK_DIRECT_URL = "https://easywaystechno-471.github.io/Bpm/app-release.apk";
     const DAY_MS = 86400000, TRIAL_DAYS = 30, DAYS_PER_STAR = 5, AUTO_LOCK_IDLE_MS = 60000, APPOINTMENT_ADVANCE_REMINDER_DAYS = 7;
-    const SHARED_DOC_MAX_AGE_MS = 15 * DAY_MS; // 15 दिन पुराने bpm_shared_docs रिकॉर्ड हटाने की अवधि
     const PLANS = {
       monthly: { id: "monthly", label: "Monthly Plan", price: 99, days: 30 },
       quarterly: { id: "quarterly", label: "Quarterly Plan", price: 199, days: 90 },
@@ -866,7 +851,7 @@
         regNewParlorBtn: "रजिस्टर योर न्यू पार्लर", regNewParlorSub: "Parlor ID/PIN व Admin ID/PIN बनाएं",
         loginRegParlorBtn: "लॉग इन विद रजिस्टर्ड पार्लर", loginRegParlorSub: "Parlor ID/PIN या Pass Key → Admin/Staff ID/PIN",
         backBtn: "← वापस", regFormTitle: "🏪 रजिस्टर योर न्यू पार्लर (30 दिन Free Trial)",
-        parlorLogoLbl: "Parlor Logo (ऑफ़र व PDF रसीद में लगेगा)", parlorNameLbl: "Parlor का नाम *",
+        parlorLogoLbl: "Parlor Logo (ऑफ़र, इमेज रसीद व स्लिप में लगेगा)", parlorNameLbl: "Parlor का नाम *",
         cityLbl: "शहर / पता", mobileLbl: "मोबाइल नंबर *",
         step1ParlorCredTitle: "1. Parlor ID और Parlor PIN सेट करें", step2AdminCredTitle: "2. Admin ID और Admin PIN सेट करें",
         adminNameLbl: "Admin नाम *", refCodeOptLbl: "Referral Code (वैकल्पिक — Pass Key अपने-आप बनेगी जैसे AASTHA@4829)", submitRegBtn: "रजिस्टर योर पार्लर",
@@ -878,20 +863,20 @@
         incMonthly: "मंथली इनकम (Monthly)", incHalfYearly: "छमाही इनकम (Half-Yearly)",
         incAnnually: "सालाना इनकम (Yearly / Annual)", incAlltime: "अब तक की कुल इनकम (All-Time)",
         totCust: "कुल कस्टमर", totSrv: "कुल सर्विस", dueListTitle: "⏰ बाकी पैसे की लिस्ट (Due Payments)",
-        allSrvTitle: "💆‍♀️ दी गई सभी सर्विसेज (PDF Receipt)", newSrvBtn: "+ नई सर्विस",
+        allSrvTitle: "💆‍♀️ दी गई सभी सर्विसेज (Image Receipt)", newSrvBtn: "+ नई सर्विस",
         savedCustTitle: "👩 सेव कस्टमर्स की लिस्ट", giveSrvTitle: "💆‍♀️ कस्टमर चुनें व सर्विस दें",
         searchCustLbl: "1. सेव कस्टमर सर्च करें *", selCustLbl: "चयनित कस्टमर *", srvNameLbl: "2. सर्विस का नाम *",
         totChargeLbl: "कुल चार्ज (₹) *", paidNowLbl: "अभी मिले (₹)", payStatusLbl: "पेमेंट स्थिति",
         giveStarsLbl: "इस सर्विस पर स्टार दें", starValLbl: "1 स्टार की कीमत (₹)", netPayableLbl: "कस्टमर से लेने योग्य:",
-        autoWaPdfLbl: "सेव होते ही PDF रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें",
-        saveAndSendPdfBtn: "Save & Send PDF on WhatsApp",
+        autoWaPdfLbl: "सेव होते ही इमेज रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें",
+        saveAndSendPdfBtn: "Save & Send Image on WhatsApp",
         staffGenTitle: "👑 Staff ID और Staff PIN जनरेट / रीसेट करें", staffNameLbl: "Staff / User नाम *", saveStaffBtn: "Staff ID व PIN Save / Reset करें",
         regStaffListTitle: "रजिस्टर्ड स्टाफ और एडमिन", newOfferTitle: "🎁 नया ऑफ़र बनाएं (Logo + Image)",
         offerTargetCustLbl: "कस्टमर चुनें (Customer Data से Saved Number) *",
         offerTitleLbl: "ऑफ़र का नाम *", offerDescLbl: "ऑफ़र की जानकारी / रेट", saveOfferPdfBtn: "Save & Send Image on WhatsApp",
         activeOffersTitle: "एक्टिव ऑफ़र्स (Image)", saveCustTitle: "👩 कस्टमर डेटा सेव करें", custNameLbl: "कस्टमर का नाम *",
-        notesLbl: "नोट्स / पसंद", saveCustBtn: "कस्टमर सेव करें", newAppTitle: "📅 नया अपॉइंटमेंट (PDF Slip)",
-        dateLbl: "तारीख *", timeLbl: "समय *", fixAppBtn: "अपॉइंटमेंट फिक्स करें & Send PDF", fixedAppTitle: "तय किए गए अपॉइंटमेंट्स (Fixed Appointments)",
+        notesLbl: "नोट्स / पसंद", saveCustBtn: "कस्टमर सेव करें", newAppTitle: "📅 नया अपॉइंटमेंट (Image Slip + Billing)",
+        dateLbl: "तारीख *", timeLbl: "समय *", fixAppBtn: "अपॉइंटमेंट फिक्स करें & Send Image", fixedAppTitle: "तय किए गए अपॉइंटमेंट्स (Fixed Appointments)",
         remTitle: "🔔 ज़रूरी रिमाइंडर", asstTitle: "✨ BPM असिस्टेंट", askBtn: "पूछें",
         subjLbl: "समस्या का विषय *", probLbl: "समस्या लिखें *", sendTktBtn: "App Admin को टिकट भेजें",
         navHome: "होम (Home)", navSrv: "सर्विस", navRem: "रिमाइंडर", navAsst: "BPM असिस्टेंट", navSup: "सपोर्ट",
@@ -903,7 +888,7 @@
         regNewParlorBtn: "Register Your New Parlor", regNewParlorSub: "Parlor ID/PIN & Admin ID/PIN",
         loginRegParlorBtn: "Login With Registered Parlor", loginRegParlorSub: "Parlor ID/PIN or Pass Key → Admin/Staff ID/PIN",
         backBtn: "← Back", regFormTitle: "🏪 Register Your New Parlor (30 Days Free Trial)",
-        parlorLogoLbl: "Parlor Logo (Used in Offer & Receipt PDF)", parlorNameLbl: "Parlor Name *",
+        parlorLogoLbl: "Parlor Logo (Used in Offer, Image Receipt & Slip)", parlorNameLbl: "Parlor Name *",
         cityLbl: "City / Address", mobileLbl: "Mobile Number *",
         step1ParlorCredTitle: "1. Set Parlor ID & Parlor PIN", step2AdminCredTitle: "2. Set Admin ID & Admin PIN",
         adminNameLbl: "Admin Name *", refCodeOptLbl: "Referral Code (Optional — Auto Pass Key like AASTHA@4829)", submitRegBtn: "Register Your Parlor",
@@ -915,20 +900,20 @@
         incMonthly: "Monthly Income", incHalfYearly: "Half-Yearly Income",
         incAnnually: "Yearly / Annual Income", incAlltime: "Total Income (All-Time)",
         totCust: "Total Customers", totSrv: "Total Services", dueListTitle: "⏰ Due Payments List",
-        allSrvTitle: "💆‍♀️ All Services Given (PDF Receipt)", newSrvBtn: "+ New Service",
+        allSrvTitle: "💆‍♀️ All Services Given (Image Receipt)", newSrvBtn: "+ New Service",
         savedCustTitle: "👩 Saved Customers List", giveSrvTitle: "💆‍♀️ Select Customer & Give Service",
         searchCustLbl: "1. Search Saved Customer *", selCustLbl: "Selected Customer *", srvNameLbl: "2. Service Name *",
         totChargeLbl: "Total Charge (₹) *", paidNowLbl: "Paid Now (₹)", payStatusLbl: "Payment Status",
         giveStarsLbl: "Award Stars on Service", starValLbl: "Value of 1 Star (₹)", netPayableLbl: "Net Customer Payable:",
-        autoWaPdfLbl: "Generate PDF & open directly in customer's WhatsApp Send box",
-        saveAndSendPdfBtn: "Save & Send PDF on WhatsApp",
+        autoWaPdfLbl: "Generate Image receipt & open in customer's WhatsApp Send box",
+        saveAndSendPdfBtn: "Save & Send Image on WhatsApp",
         staffGenTitle: "👑 Generate / Reset Staff ID & PIN", staffNameLbl: "Staff / User Name *", saveStaffBtn: "Save / Reset Staff ID & PIN",
         regStaffListTitle: "Registered Staff & Admin", newOfferTitle: "🎁 Create New Offer (Logo + Image)",
         offerTargetCustLbl: "Select Customer (Saved Number from Customer Data) *",
         offerTitleLbl: "Offer Title *", offerDescLbl: "Offer Details / Rate", saveOfferPdfBtn: "Save & Send Image on WhatsApp",
         activeOffersTitle: "Active Offers (Image)", saveCustTitle: "👩 Save Customer Data", custNameLbl: "Customer Name *",
-        notesLbl: "Notes / Preference", saveCustBtn: "Save Customer", newAppTitle: "📅 New Appointment (PDF Slip)",
-        dateLbl: "Date *", timeLbl: "Time *", fixAppBtn: "Fix Appointment & Send PDF", fixedAppTitle: "Fixed Appointments",
+        notesLbl: "Notes / Preference", saveCustBtn: "Save Customer", newAppTitle: "📅 New Appointment (Image Slip + Billing)",
+        dateLbl: "Date *", timeLbl: "Time *", fixAppBtn: "Fix Appointment & Send Image", fixedAppTitle: "Fixed Appointments",
         remTitle: "🔔 Important Reminders", asstTitle: "✨ BPM Assistant", askBtn: "Ask",
         subjLbl: "Issue Subject *", probLbl: "Describe Problem *", sendTktBtn: "Send Ticket to App Admin",
         navHome: "Home", navSrv: "Services", navRem: "Reminders", navAsst: "BPM Assistant", navSup: "Support",
@@ -940,7 +925,7 @@
     const STORAGE_KEY = "bpm_state_glamour_v1", LOGGED_IN_FLAG_KEY = "bpm_session_authenticated_v1", REGISTERED_PARLOR_ID_KEY = "bpm_registered_parlor_id_v1";
     let currentLang = localStorage.getItem("bpm_lang") || "hi";
     let tileOrder = [...DEFAULT_TILE_ORDER], arrangeModeActive = false;
-    let dbRef = null, ticketsDbRef = null, sharedDocsDbRef = null, isRemoteApplying = false, lastWrittenJson = "";
+    let dbRef = null, ticketsDbRef = null, isRemoteApplying = false, lastWrittenJson = "";
     let incomeUnlocked = false, incomeSlotsExpanded = false;
     let isAppLoggedIn = Boolean(localStorage.getItem(LOGGED_IN_FLAG_KEY));
     let registeredParlorId = localStorage.getItem(REGISTERED_PARLOR_ID_KEY) || "";
@@ -948,7 +933,6 @@
     let isAppAdminPortalOpen = false, isAppAdminUnlocked = false, appAdminAuthMethod = "", activeOfferForSend = null, offerSendQueue = [], offerQueueIndex = 0;
     let supportTapCount = 0, supportTapResetTimer = null, autoLockTimer = null, lastActivityTs = Date.now(), autoUpdateModalShownForVer = "", broadcastDismissedId = "";
     let pendingPassKeyCardParlorId = "";
-    let publicDocCanvasDataUrl = "", publicDocFileName = "BPM_Document.pdf";
 
     const t = (k) => (I18N[currentLang] && I18N[currentLang][k]) || I18N.hi[k] || k;
     function applyLanguageToDom() {
@@ -1036,17 +1020,11 @@
 
     function copyTextToClipboardSafe(text) {
       if (!text) return;
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      }
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
       try {
         const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy");
         document.body.removeChild(ta);
       } catch (e) {}
     }
@@ -1063,10 +1041,10 @@
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          const canvas = document.createElement("canvas"); canvas.width = 200; canvas.height = 200;
-          const ctx = canvas.getContext("2d"), scale = Math.max(200 / img.width, 200 / img.height);
-          ctx.drawImage(img, (200 - img.width * scale) / 2, (200 - img.height * scale) / 2, img.width * scale, img.height * scale);
-          const url = canvas.toDataURL("image/png");
+          const canvas = document.createElement("canvas"); canvas.width = 160; canvas.height = 160;
+          const ctx = canvas.getContext("2d"), scale = Math.max(160 / img.width, 160 / img.height);
+          ctx.drawImage(img, (160 - img.width * scale) / 2, (160 - img.height * scale) / 2, img.width * scale, img.height * scale);
+          const url = canvas.toDataURL("image/jpeg", 0.82);
           document.getElementById(hiddenId).value = url; document.getElementById(previewId).src = url;
           showToast(currentLang === "en" ? "Parlor Logo Ready" : "पार्लर लोगो तैयार हो गया");
         };
@@ -1366,14 +1344,14 @@
       showToast(`${match.name} (${match.role}) लॉगिन हो गए`);
     }
 
-    function getParlorLogoForPdf(p) {
+    function getParlorLogoForImage(p) {
       if (p?.logoDataUrl && String(p.logoDataUrl).startsWith("data:image")) return p.logoDataUrl;
-      const c = document.createElement("canvas"); c.width = 200; c.height = 200; const ctx = c.getContext("2d");
-      const g = ctx.createLinearGradient(0, 0, 200, 200); g.addColorStop(0, "#d81b60"); g.addColorStop(1, "#7b1fa2");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 200, 200);
-      ctx.fillStyle = "#fff"; ctx.font = "800 54px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center"; ctx.fillText("BPM", 100, 112);
-      ctx.font = "700 20px 'Noto Sans Devanagari', sans-serif"; ctx.fillText("PARLOUR", 100, 148);
-      return c.toDataURL("image/png");
+      const c = document.createElement("canvas"); c.width = 160; c.height = 160; const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 160, 160); g.addColorStop(0, "#d81b60"); g.addColorStop(1, "#7b1fa2");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 160, 160);
+      ctx.fillStyle = "#fff"; ctx.font = "800 44px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center"; ctx.fillText("BPM", 80, 90);
+      ctx.font = "700 16px 'Noto Sans Devanagari', sans-serif"; ctx.fillText("PARLOUR", 80, 118);
+      return c.toDataURL("image/jpeg", 0.82);
     }
 
     function wrapCanvasLines(ctx, text, maxWidth) {
@@ -1392,78 +1370,84 @@
       return lines;
     }
 
-    function renderOfferPosterDataUrl(p, offer, logoImgEl) {
-      const scale = 2, w = 520, h = 740;
-      const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale;
-      const ctx = c.getContext("2d"); ctx.scale(scale, scale);
-
-      ctx.fillStyle = "#fff7fb"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 4;
-      ctx.strokeRect(18, 18, w - 36, h - 36);
-
-      const logoSize = 96, logoX = (w - logoSize) / 2, logoY = 38;
+    function drawParlorHeaderAndBigTitle(ctx, p, logoImgEl, bigTitleText, w) {
+      const logoSize = 84, logoX = (w - logoSize) / 2, logoY = 30;
       ctx.save();
-      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 22); ctx.clip();
+      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 20); ctx.clip();
       if (logoImgEl?.complete && logoImgEl.naturalWidth > 0) ctx.drawImage(logoImgEl, logoX, logoY, logoSize, logoSize);
       ctx.restore();
       ctx.strokeStyle = "#e4a9c6"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 22); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 20); ctx.stroke();
 
-      ctx.fillStyle = "#880e4f"; ctx.font = "800 22px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(`${p.name} (${p.code})`, w / 2, logoY + logoSize + 30);
+      ctx.fillStyle = "#880e4f"; ctx.font = "800 21px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`${p.name} (${p.code})`, w / 2, logoY + logoSize + 28);
 
-      ctx.fillStyle = "#6e5563"; ctx.font = "600 14px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText(`${p.city || ""}${p.mobile ? " · " + p.mobile : ""}`, w / 2, logoY + logoSize + 54);
+      ctx.fillStyle = "#6e5563"; ctx.font = "600 13px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText(`${p.city || ""}${p.mobile ? " · " + p.mobile : ""}`, w / 2, logoY + logoSize + 48);
 
-      const boxX = 36, boxY = 228, boxW = w - 72, boxH = 380;
+      const badgeY = logoY + logoSize + 60;
       ctx.fillStyle = "#fce7f3";
-      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 20); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(30, badgeY, w - 60, 44, 12); ctx.fill();
+      ctx.strokeStyle = "#f2b8d4"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(30, badgeY, w - 60, 44, 12); ctx.stroke();
 
-      ctx.fillStyle = "#c2185b"; ctx.font = "800 17px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText("विशेष पार्लर ऑफ़र · SPECIAL OFFER", w / 2, boxY + 38);
+      ctx.fillStyle = "#c2185b"; ctx.font = "800 20px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText(bigTitleText, w / 2, badgeY + 29);
 
-      ctx.fillStyle = "#24131c"; ctx.font = "800 26px 'Noto Sans Devanagari', sans-serif";
-      const titleLines = wrapCanvasLines(ctx, offer.title, boxW - 36);
-      let ty = boxY + 86;
-      for (const ln of titleLines) { ctx.fillText(ln, w / 2, ty); ty += 36; }
+      return badgeY + 58;
+    }
 
-      ctx.fillStyle = "#4a3540"; ctx.font = "600 19px 'Noto Sans Devanagari', sans-serif";
-      const descLines = wrapCanvasLines(ctx, offer.desc || "", boxW - 44);
-      let dy = Math.max(ty + 18, boxY + 185);
-      for (const ln of descLines) { ctx.fillText(ln, w / 2, dy); dy += 28; }
+    function renderOfferPosterDataUrl(p, offer, logoImgEl) {
+      const scale = 1.5, w = 480, h = 680;
+      const c = document.createElement("canvas"); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      const ctx = c.getContext("2d"); ctx.scale(scale, scale);
 
-      ctx.fillStyle = "#880e4f"; ctx.font = "700 14px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText("ब्यूटी पार्लर मैनेजमेंट · BPM", w / 2, h - 36);
+      ctx.fillStyle = "#fff7fb"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
 
-      return c.toDataURL("image/png");
+      const contentTop = drawParlorHeaderAndBigTitle(ctx, p, logoImgEl, "OFFER / ऑफ़र", w);
+
+      const boxX = 30, boxY = contentTop + 6, boxW = w - 60, boxH = h - contentTop - 62;
+      ctx.fillStyle = "#fce7f3";
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 18); ctx.fill();
+
+      ctx.fillStyle = "#24131c"; ctx.font = "800 24px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
+      const titleLines = wrapCanvasLines(ctx, offer.title, boxW - 32);
+      let ty = boxY + 54;
+      for (const ln of titleLines) { ctx.fillText(ln, w / 2, ty); ty += 34; }
+
+      ctx.fillStyle = "#4a3540"; ctx.font = "600 18px 'Noto Sans Devanagari', sans-serif";
+      const descLines = wrapCanvasLines(ctx, offer.desc || "", boxW - 40);
+      let dy = Math.max(ty + 14, boxY + 145);
+      for (const ln of descLines) { ctx.fillText(ln, w / 2, dy); dy += 26; }
+
+      ctx.fillStyle = "#880e4f"; ctx.font = "700 13px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText("ब्यूटी पार्लर मैनेजमेंट · BPM", w / 2, h - 24);
+
+      return c.toDataURL("image/jpeg", 0.82);
     }
 
     function renderReceiptSheetDataUrl(p, s, logoImgEl) {
-      const scale = 2, w = 520, h = 740;
-      const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale;
+      const scale = 1.5, w = 480, h = 680;
+      const c = document.createElement("canvas"); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
       const ctx = c.getContext("2d"); ctx.scale(scale, scale);
       const receiptNo = String(s.id || "").replace(/\D/g, "").slice(-6) || "381020";
 
       ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = "#e6bfd2"; ctx.lineWidth = 3;
-      ctx.strokeRect(16, 16, w - 32, h - 32);
+      ctx.strokeRect(14, 14, w - 28, h - 28);
 
-      const logoSize = 84, logoX = (w - logoSize) / 2, logoY = 32;
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 18); ctx.clip();
-      if (logoImgEl?.complete && logoImgEl.naturalWidth > 0) ctx.drawImage(logoImgEl, logoX, logoY, logoSize, logoSize);
-      ctx.restore();
+      const contentTop = drawParlorHeaderAndBigTitle(ctx, p, logoImgEl, "RECEIPT / रसीद", w);
 
-      ctx.fillStyle = "#880e4f"; ctx.font = "800 22px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(`BPM | ${p.name}`, w / 2, logoY + logoSize + 28);
-      ctx.fillStyle = "#6e5563"; ctx.font = "600 14px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText(`${p.city || ""} · रसीद नं.: ${receiptNo} · दिनांक: ${s.date}`, w / 2, logoY + logoSize + 50);
+      ctx.fillStyle = "#6e5563"; ctx.font = "600 13px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`रसीद नं.: ${receiptNo} · दिनांक: ${s.date}`, w / 2, contentTop + 10);
 
-      ctx.strokeStyle = "#f0d7e4"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(32, 204); ctx.lineTo(w - 32, 204); ctx.stroke();
+      ctx.strokeStyle = "#f0d7e4"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(28, contentTop + 24); ctx.lineTo(w - 28, contentTop + 24); ctx.stroke();
 
-      ctx.textAlign = "left"; ctx.fillStyle = "#24131c"; ctx.font = "700 17px 'Noto Sans Devanagari', sans-serif";
-      let y = 240;
+      ctx.textAlign = "left"; ctx.fillStyle = "#24131c"; ctx.font = "700 16px 'Noto Sans Devanagari', sans-serif";
+      let y = contentTop + 54;
       const rows = [
         `कस्टमर का नाम: ${s.consumerName}`,
         `मोबाइल नंबर: ${s.consumerPhone || "-"}`,
@@ -1475,71 +1459,60 @@
         Number(s.dueAmount) > 0 ? `बाकी राशि: ₹${s.dueAmount} (वादा तिथि: ${s.promiseDate || "-"})` : "पेमेंट स्थिति: पूरा भुगतान प्राप्त ✓"
       ];
       for (const r of rows) {
-        const lines = wrapCanvasLines(ctx, r, w - 64);
-        for (const ln of lines) { ctx.fillText(ln, 32, y); y += 34; }
-        y += 6;
+        const lines = wrapCanvasLines(ctx, r, w - 56);
+        for (const ln of lines) { ctx.fillText(ln, 28, y); y += 30; }
+        y += 4;
       }
 
-      ctx.textAlign = "center"; ctx.fillStyle = "#c2185b"; ctx.font = "700 14px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText("धन्यवाद! फिर पधारें — ब्यूटी पार्लर मैनेजमेंट", w / 2, h - 34);
+      ctx.textAlign = "center"; ctx.fillStyle = "#c2185b"; ctx.font = "700 13px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText("धन्यवाद! फिर पधारें — ब्यूटी पार्लर मैनेजमेंट", w / 2, h - 24);
 
-      return c.toDataURL("image/png");
+      return c.toDataURL("image/jpeg", 0.82);
     }
 
     function renderAppointmentSlipDataUrl(p, a, logoImgEl) {
-      const scale = 2, w = 520, h = 740;
-      const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale;
+      const scale = 1.5, w = 480, h = 680;
+      const c = document.createElement("canvas"); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
       const ctx = c.getContext("2d"); ctx.scale(scale, scale);
       const slipNo = String(a.id || "").replace(/\D/g, "").slice(-6) || "104820";
+      const totalAmt = Number(a.amount || 0);
+      const paidAmt = Number(a.paidAmount || 0);
+      const dueAmt = Math.max(0, Number(a.dueAmount || 0));
+      const payLabel = dueAmt <= 0 && totalAmt > 0 ? "Paid ✓" : (paidAmt > 0 ? `Partial (मिले ₹${paidAmt} · बाकी ₹${dueAmt})` : (totalAmt > 0 ? `Due (बाकी ₹${dueAmt})` : "—"));
 
       ctx.fillStyle = "#fff8fc"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 3.5;
-      ctx.strokeRect(16, 16, w - 32, h - 32);
+      ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
 
-      const logoSize = 86, logoX = (w - logoSize) / 2, logoY = 34;
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(logoX, logoY, logoSize, logoSize, 20); ctx.clip();
-      if (logoImgEl?.complete && logoImgEl.naturalWidth > 0) ctx.drawImage(logoImgEl, logoX, logoY, logoSize, logoSize);
-      ctx.restore();
+      const contentTop = drawParlorHeaderAndBigTitle(ctx, p, logoImgEl, "APPOINTMENT / अपॉइंटमेंट", w);
 
-      ctx.fillStyle = "#880e4f"; ctx.font = "800 22px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(`${p.name} (${p.code})`, w / 2, logoY + logoSize + 28);
-      ctx.fillStyle = "#6e5563"; ctx.font = "600 14px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText(`${p.city || ""}${p.mobile ? " · " + p.mobile : ""}`, w / 2, logoY + logoSize + 50);
+      ctx.fillStyle = "#6e5563"; ctx.font = "600 13px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`स्लिप नं.: #${slipNo}`, w / 2, contentTop + 10);
 
-      ctx.fillStyle = "#fce7f3";
-      ctx.beginPath(); ctx.roundRect(32, 198, w - 64, 44, 14); ctx.fill();
-      ctx.fillStyle = "#c2185b"; ctx.font = "800 17px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText(`📅 अपॉइंटमेंट स्लिप · SLIP #${slipNo}`, w / 2, 226);
+      ctx.strokeStyle = "#f0d7e4"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(28, contentTop + 24); ctx.lineTo(w - 28, contentTop + 24); ctx.stroke();
 
-      ctx.textAlign = "left"; ctx.fillStyle = "#24131c"; ctx.font = "700 18px 'Noto Sans Devanagari', sans-serif";
-      let y = 285;
+      ctx.textAlign = "left"; ctx.fillStyle = "#24131c"; ctx.font = "700 16px 'Noto Sans Devanagari', sans-serif";
+      let y = contentTop + 54;
       const rows = [
         `क्लाइंट का नाम: ${a.clientName}`,
         `मोबाइल नंबर: ${a.phone || "-"}`,
         `सर्विस / पैकेज: ${a.serviceType}`,
-        `अपॉइंटमेंट तारीख: ${a.date}`,
-        `अपॉइंटमेंट समय: ${a.time}`,
+        `तारीख व समय: ${a.date} · ${a.time}`,
+        `कुल चार्ज: ₹${totalAmt} · अभी मिले: ₹${paidAmt}`,
+        `पेमेंट स्थिति: ${payLabel}${dueAmt > 0 && a.promiseDate ? " · वादा: " + a.promiseDate : ""}`,
         `स्थिति: ${a.serviceCompleted ? "पूर्ण (Completed) ✓" : "कन्फर्म (Confirmed) ✓"}`
       ];
       for (const r of rows) {
-        const lines = wrapCanvasLines(ctx, r, w - 64);
-        for (const ln of lines) { ctx.fillText(ln, 34, y); y += 38; }
-        y += 8;
+        const lines = wrapCanvasLines(ctx, r, w - 56);
+        for (const ln of lines) { ctx.fillText(ln, 28, y); y += 32; }
+        y += 4;
       }
 
-      ctx.textAlign = "center"; ctx.fillStyle = "#880e4f"; ctx.font = "700 14px 'Noto Sans Devanagari', sans-serif";
-      ctx.fillText("कृपया समय से 10 मिनट पहले पधारें — धन्यवाद!", w / 2, h - 36);
+      ctx.textAlign = "center"; ctx.fillStyle = "#880e4f"; ctx.font = "700 13px 'Noto Sans Devanagari', sans-serif";
+      ctx.fillText("कृपया समय से 10 मिनट पहले पधारें — धन्यवाद!", w / 2, h - 24);
 
-      return c.toDataURL("image/png");
-    }
-
-    function buildPdfFromCanvasDataUrl(dataUrl) {
-      if (!window.jspdf?.jsPDF || !dataUrl) return null;
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: "mm", format: "a5" });
-      doc.addImage(dataUrl, "PNG", 6, 6, 136, 198);
-      return doc;
+      return c.toDataURL("image/jpeg", 0.82);
     }
 
     function openCustomerWhatsAppWithMessage(phone, text = "") {
@@ -1557,91 +1530,37 @@
       document.body.removeChild(a);
     }
 
-    async function saveSharedDocToRealtimeDb(docPayload) {
-      if (typeof firebase === "undefined" || typeof firebase.database !== "function") return "";
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      const baseOrigin = window.location.origin && window.location.origin.startsWith("http")
-        ? (window.location.origin + window.location.pathname)
-        : "";
-      if (!baseOrigin) return "";
-
-      const docId = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      const ref = firebase.database().ref("bpm_shared_docs/" + docId);
-      const savePromise = ref.set({ ...docPayload, createdAt: Date.now() }).then(() => `${baseOrigin}?doc=${docId}`);
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 10000));
-      return await Promise.race([savePromise, timeoutPromise]);
-    }
-
-    async function deliverPdfToCustomerWhatsApp(doc, fileName, phone, shareTitle, waText, sharedDocPayload = null) {
-      if (!doc) return showToast("PDF तैयार नहीं हो सकी");
-
+    function deliverCanvasImageToWhatsApp(dataUrl, fileName, phone, shareTitle, waText) {
+      if (!dataUrl) return showToast("इमेज तैयार नहीं हो सकी");
       const tenDigit = normalizeTenDigitPhone(phone);
       const waDigits = sanitizeWhatsAppPhone(phone);
-
-      if (tenDigit) {
-        copyTextToClipboardSafe(waDigits || tenDigit);
-      }
+      if (tenDigit) copyTextToClipboardSafe(waDigits || tenDigit);
 
       try {
-        const dataUri = doc.output("datauristring");
-        const base64Pdf = dataUri.split(",")[1] || "";
+        const base64Img = dataUrl.split(",")[1] || "";
         const bridge = window.BPMNative || window.Android || window.AndroidInterface;
-        if (bridge && typeof bridge.sendPdfToWhatsApp === "function") {
-          bridge.sendPdfToWhatsApp(base64Pdf, fileName, waDigits, waText);
+        if (bridge && typeof bridge.sendImageToWhatsApp === "function") {
+          bridge.sendImageToWhatsApp(base64Img, fileName, waDigits, waText);
           return;
         }
       } catch (e) {}
 
-      if (sharedDocPayload) {
-        showToast(tenDigit ? `PDF लिंक तैयार हो रहा है (${tenDigit})...` : "PDF लिंक तैयार हो रहा है...", 4500);
-        try {
-          const shareUrl = await saveSharedDocToRealtimeDb(sharedDocPayload);
-          if (shareUrl) {
-            const fullMsg = `${waText}\n\n📄 *PDF देखें / डाउनलोड करें:*\n${shareUrl}`;
-            showToast(`लिंक तैयार! ${tenDigit ? tenDigit + " के " : ""}WhatsApp में खुल रहा है ✓`, 3500);
-            openCustomerWhatsAppWithMessage(waDigits || tenDigit, fullMsg);
+      fetch(dataUrl).then((r) => r.blob()).then(async (blob) => {
+        const imgFile = new File([blob], fileName, { type: "image/jpeg" });
+        if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [imgFile] }))) {
+          try {
+            await navigator.share({ files: [imgFile], title: shareTitle, text: waText });
             return;
-          }
-        } catch (err) {
-          console.warn("Realtime DB share failed:", err);
+          } catch (e) { if (e?.name === "AbortError") return; }
         }
-      }
-
-      const blob = doc.output("blob");
-      const pdfFile = new File([blob], fileName, { type: "application/pdf" });
-      if (typeof navigator.share === "function") {
-        try {
-          if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
-            await navigator.share({ files: [pdfFile], title: shareTitle, text: waText });
-            return;
-          }
-        } catch (err) {
-          if (err?.name === "AbortError") return;
-        }
-      }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 8000);
-
-      if (waDigits.length >= 10) {
-        setTimeout(() => openCustomerWhatsAppWithMessage(tenDigit, waText), 450);
-      }
-    }
-
-    function createReceiptPdfWithHindiAndLogo(p, s, onReady) {
-      const img = new Image();
-      img.onload = () => {
-        const canvasUrl = renderReceiptSheetDataUrl(p, s, img);
-        onReady(buildPdfFromCanvasDataUrl(canvasUrl));
-      };
-      img.onerror = () => onReady(buildPdfFromCanvasDataUrl(renderReceiptSheetDataUrl(p, s, null)));
-      img.src = getParlorLogoForPdf(p);
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (waDigits.length >= 10) setTimeout(() => openCustomerWhatsAppWithMessage(tenDigit, waText), 450);
+      });
     }
 
     function sendReceiptPdfToCustomerWhatsApp(serviceId) {
@@ -1650,25 +1569,12 @@
       const targetPhone = resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone);
       if (targetPhone && s.consumerPhone !== targetPhone) s.consumerPhone = targetPhone;
       const receiptNo = String(s.id || "").replace(/\D/g, "").slice(-6) || "0043";
-      const fileName = `Receipt_RCP${receiptNo}.pdf`;
-      const msg = `*${p.name}* (${p.city || ""})\n${s.consumerName} जी, आपकी *${s.name}* की रसीद (₹${s.amount}) तैयार है।`;
-      const payload = {
-        type: "RECEIPT",
-        fileName,
-        parlor: { name: p.name, code: p.code, city: p.city || "", mobile: p.mobile || "", logoDataUrl: p.logoDataUrl || "" },
-        service: s
-      };
-      createReceiptPdfWithHindiAndLogo(p, s, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
-    }
-
-    function createAppointmentPdfWithHindiAndLogo(p, a, onReady) {
+      const fileName = `Receipt_RCP${receiptNo}.jpg`;
+      const msg = `*${p.name}* (${p.city || ""})\n${s.consumerName} जी, आपकी *${s.name}* की रसीद (₹${s.amount}${Number(s.dueAmount) > 0 ? ", बाकी ₹" + s.dueAmount : ""}) तैयार है।`;
       const img = new Image();
-      img.onload = () => {
-        const canvasUrl = renderAppointmentSlipDataUrl(p, a, img);
-        onReady(buildPdfFromCanvasDataUrl(canvasUrl));
-      };
-      img.onerror = () => onReady(buildPdfFromCanvasDataUrl(renderAppointmentSlipDataUrl(p, a, null)));
-      img.src = getParlorLogoForPdf(p);
+      img.onload = () => deliverCanvasImageToWhatsApp(renderReceiptSheetDataUrl(p, s, img), fileName, targetPhone, fileName, msg);
+      img.onerror = () => deliverCanvasImageToWhatsApp(renderReceiptSheetDataUrl(p, s, null), fileName, targetPhone, fileName, msg);
+      img.src = getParlorLogoForImage(p);
     }
 
     function sendAppointmentPdfToCustomerWhatsApp(appointmentId) {
@@ -1677,25 +1583,13 @@
       const targetPhone = resolveCustomerSavedPhone(p, a.clientName, a.phone);
       if (targetPhone && a.phone !== targetPhone) a.phone = targetPhone;
       const slipNo = String(a.id || "").replace(/\D/g, "").slice(-6) || "1048";
-      const fileName = `Appointment_APP${slipNo}.pdf`;
-      const msg = `*${p.name}* (${p.city || ""})\n${a.clientName} जी, आपका *${a.serviceType}* का अपॉइंटमेंट 📅 *${a.date}* को ⏰ *${a.time}* बजे फिक्स हो गया है।`;
-      const payload = {
-        type: "APPOINTMENT",
-        fileName,
-        parlor: { name: p.name, code: p.code, city: p.city || "", mobile: p.mobile || "", logoDataUrl: p.logoDataUrl || "" },
-        appointment: a
-      };
-      createAppointmentPdfWithHindiAndLogo(p, a, (doc) => deliverPdfToCustomerWhatsApp(doc, fileName, targetPhone, fileName, msg, payload));
-    }
-
-    function createOfferPdfWithHindiAndLogo(p, offer, onReady) {
+      const fileName = `Appointment_APP${slipNo}.jpg`;
+      const amtInfo = Number(a.amount || 0) > 0 ? ` · चार्ज ₹${a.amount}${Number(a.dueAmount || 0) > 0 ? " (बाकी ₹" + a.dueAmount + ")" : " (Paid)"}` : "";
+      const msg = `*${p.name}* (${p.city || ""})\n${a.clientName} जी, आपका *${a.serviceType}* का अपॉइंटमेंट 📅 *${a.date}* को ⏰ *${a.time}* बजे फिक्स हो गया है${amtInfo}।`;
       const img = new Image();
-      img.onload = () => {
-        const canvasUrl = renderOfferPosterDataUrl(p, offer, img);
-        onReady(buildPdfFromCanvasDataUrl(canvasUrl));
-      };
-      img.onerror = () => onReady(buildPdfFromCanvasDataUrl(renderOfferPosterDataUrl(p, offer, null)));
-      img.src = getParlorLogoForPdf(p);
+      img.onload = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, img), fileName, targetPhone, fileName, msg);
+      img.onerror = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, null), fileName, targetPhone, fileName, msg);
+      img.src = getParlorLogoForImage(p);
     }
 
     function getSelectedOfferTargetPhone(p, explicitPhone = "") {
@@ -1712,118 +1606,31 @@
     function shareOfferPdfViaWhatsApp(offer, phone = "") {
       const p = getCurrentParlor();
       const targetPhone = getSelectedOfferTargetPhone(p, phone);
-      const waDigits = sanitizeWhatsAppPhone(targetPhone);
-      const fileName = `Offer_${String(offer.title || "Offer").replace(/\s+/g, "_")}.png`;
+      const fileName = `Offer_${String(offer.title || "Offer").replace(/\s+/g, "_")}.jpg`;
       const msg = `*${p.name}* (${p.city || ""})\nखास ऑफ़र: *${offer.title}*${offer.desc ? " (" + offer.desc + ")" : ""}`;
-
-      const sendCanvasAsImage = (logoImgEl) => {
-        const dataUrl = renderOfferPosterDataUrl(p, offer, logoImgEl);
-        const base64Img = dataUrl.split(",")[1] || "";
-        const bridge = window.BPMNative || window.Android || window.AndroidInterface;
-
-        if (bridge && typeof bridge.sendImageToWhatsApp === "function") {
-          bridge.sendImageToWhatsApp(base64Img, fileName, waDigits, msg);
-          return;
-        }
-
-        fetch(dataUrl).then((r) => r.blob()).then(async (blob) => {
-          const imgFile = new File([blob], fileName, { type: "image/png" });
-          if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [imgFile] }))) {
-            try {
-              await navigator.share({ files: [imgFile], title: offer.title, text: msg });
-              return;
-            } catch (e) { if (e?.name === "AbortError") return; }
-          }
-          const a = document.createElement("a");
-          a.href = dataUrl;
-          a.download = fileName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          if (waDigits.length >= 10) setTimeout(() => openCustomerWhatsAppWithMessage(targetPhone, msg), 450);
-        });
-      };
-
       const img = new Image();
-      img.onload = () => sendCanvasAsImage(img);
-      img.onerror = () => sendCanvasAsImage(null);
-      img.src = getParlorLogoForPdf(p);
+      img.onload = () => deliverCanvasImageToWhatsApp(renderOfferPosterDataUrl(p, offer, img), fileName, targetPhone, offer.title, msg);
+      img.onerror = () => deliverCanvasImageToWhatsApp(renderOfferPosterDataUrl(p, offer, null), fileName, targetPhone, offer.title, msg);
+      img.src = getParlorLogoForImage(p);
     }
 
     function downloadActiveOfferPdf() {
       if (!activeOfferForSend) return;
       const p = getCurrentParlor();
-      const fileName = `Offer_${String(activeOfferForSend.title || "Offer").replace(/\s+/g, "_")}.pdf`;
-      createOfferPdfWithHindiAndLogo(p, activeOfferForSend, (doc) => {
-        if (!doc) return showToast("PDF तैयार नहीं हो सकी");
-        doc.save(fileName);
+      const fileName = `Offer_${String(activeOfferForSend.title || "Offer").replace(/\s+/g, "_")}.jpg`;
+      const img = new Image();
+      const saveImg = (logoEl) => {
+        const dataUrl = renderOfferPosterDataUrl(p, activeOfferForSend, logoEl);
+        const a = document.createElement("a");
+        a.href = dataUrl; a.download = fileName;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
         showToast(`${fileName} डाउनलोड हो गई`);
-      });
+      };
+      img.onload = () => saveImg(img);
+      img.onerror = () => saveImg(null);
+      img.src = getParlorLogoForImage(p);
     }
     const sendActiveOfferPdfToWhatsApp = () => activeOfferForSend && shareOfferPdfViaWhatsApp(activeOfferForSend, "");
-
-    function downloadPublicDocPdf() {
-      if (!publicDocCanvasDataUrl) return showToast("PDF अभी तैयार नहीं है");
-      const doc = buildPdfFromCanvasDataUrl(publicDocCanvasDataUrl);
-      if (doc) {
-        doc.save(publicDocFileName || "BPM_Document.pdf");
-        showToast("PDF डाउनलोड हो रही है ✓");
-      }
-    }
-
-    function checkAndLoadPublicSharedDoc() {
-      const params = new URLSearchParams(window.location.search);
-      const docId = params.get("doc");
-      if (!docId) return false;
-
-      document.getElementById("motivationOverlay")?.classList.add("hidden");
-      document.getElementById("appAuthGate")?.classList.add("hidden");
-      document.getElementById("mainAppShell")?.classList.add("hidden");
-      document.getElementById("publicDocViewer")?.classList.remove("hidden");
-
-      try {
-        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-        firebase.database().ref("bpm_shared_docs/" + docId).once("value").then((snap) => {
-          const data = snap.val();
-          if (!data) {
-            document.getElementById("publicDocTitle").textContent = "डॉक्यूमेंट नहीं मिला";
-            document.getElementById("publicDocSub").textContent = "यह लिंक पुराना या अमान्य है।";
-            return;
-          }
-          publicDocFileName = data.fileName || "BPM_Document.pdf";
-          const parlor = data.parlor || { name: "BPM Parlor", code: "BPM", city: "", mobile: "", logoDataUrl: "" };
-          const img = new Image();
-          const renderNow = (logoEl) => {
-            if (data.type === "OFFER") {
-              document.getElementById("publicDocTypeBadge").textContent = "Special Offer";
-              document.getElementById("publicDocTitle").textContent = `${parlor.name} — ${data.offer?.title || "Offer"}`;
-              document.getElementById("publicDocSub").textContent = parlor.city || "";
-              publicDocCanvasDataUrl = renderOfferPosterDataUrl(parlor, data.offer || {}, logoEl);
-            } else if (data.type === "APPOINTMENT") {
-              document.getElementById("publicDocTypeBadge").textContent = "Appointment Slip";
-              document.getElementById("publicDocTitle").textContent = `${parlor.name} — अपॉइंटमेंट`;
-              document.getElementById("publicDocSub").textContent = `${data.appointment?.clientName || ""} · ${data.appointment?.date || ""} ${data.appointment?.time || ""}`;
-              publicDocCanvasDataUrl = renderAppointmentSlipDataUrl(parlor, data.appointment || {}, logoEl);
-            } else {
-              document.getElementById("publicDocTypeBadge").textContent = "Service Receipt";
-              document.getElementById("publicDocTitle").textContent = `${parlor.name} — रसीद`;
-              document.getElementById("publicDocSub").textContent = `${data.service?.consumerName || ""} · ${data.service?.date || ""}`;
-              publicDocCanvasDataUrl = renderReceiptSheetDataUrl(parlor, data.service || {}, logoEl);
-            }
-            const previewEl = document.getElementById("publicDocPreviewImg");
-            previewEl.src = publicDocCanvasDataUrl;
-            previewEl.classList.remove("hidden");
-          };
-          img.onload = () => renderNow(img);
-          img.onerror = () => renderNow(null);
-          img.src = getParlorLogoForPdf(parlor);
-        }).catch(() => {
-          document.getElementById("publicDocTitle").textContent = "लोड करने में समस्या";
-          document.getElementById("publicDocSub").textContent = "कृपया इंटरनेट चेक करके पेज रिफ्रेश करें।";
-        });
-      } catch (e) {}
-      return true;
-    }
 
     function openSendOfferModal(offerId, directSend = false) {
       if (!hasPermission("offersSend")) return showToast("ऑफ़र भेजने का अधिकार नहीं है");
@@ -1987,7 +1794,7 @@
               <div class="item-sub">📅 तारीख: <strong>${escapeHtml(s.date || "-")}</strong> · कुल चार्ज: ₹${gross} · मिले: ₹${paid}</div>
               <div class="item-sub">⭐ मिले स्टार: <strong>+${starsGot}</strong>${starsUsed > 0 ? ` · उपयोग स्टार: <strong>${starsUsed} (-₹${starDisc} छूट)</strong>` : ""}${due > 0 && s.promiseDate ? ` · वादा तिथि: ${escapeHtml(s.promiseDate)}` : ""}</div>
             </div>
-            <button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">PDF</button>
+            <button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Image</button>
           </div>
         `;
       }).join("") : `<div class="item-sub" style="margin-bottom:8px;">अभी तक कोई सर्विस रिकॉर्ड नहीं है।</div>`;
@@ -2013,12 +1820,27 @@
       document.getElementById("appClientName").value = c ? c.name : "";
       document.getElementById("appClientPhone").value = c ? c.phone : "";
     }
+    function onAppPayModeChange() {
+      const total = Math.max(0, Number(document.getElementById("appAmount")?.value) || 0);
+      const mode = document.getElementById("appPayMode")?.value || "PAID";
+      const paidEl = document.getElementById("appPaidNow");
+      if (paidEl && mode === "PAID") paidEl.value = total ? String(total) : "0";
+      if (paidEl && mode === "LATER") paidEl.value = "0";
+      if (mode !== "PAID" && !document.getElementById("appPromiseDate")?.value) {
+        document.getElementById("appPromiseDate").value = document.getElementById("appDate")?.value || getLocalDateStr();
+      }
+    }
     function addAppointment() {
       const p = getCurrentParlor(), name = document.getElementById("appClientName").value, phone = resolveCustomerSavedPhone(p, name, document.getElementById("appClientPhone").value), srv = document.getElementById("appServiceType").value.trim(), date = document.getElementById("appDate").value, time = document.getElementById("appTime").value;
       if (!name || !srv || !date || !time) return showToast("कस्टमर, सर्विस, तारीख और समय भरें");
-      const obj = { id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, reminderChecked: false, serviceCompleted: false };
+      const totalAmt = Math.max(0, Number(document.getElementById("appAmount")?.value) || 0);
+      const mode = document.getElementById("appPayMode")?.value || "PAID";
+      let paidAmt = mode === "PAID" ? totalAmt : (mode === "LATER" ? 0 : Math.min(totalAmt, Math.max(0, Number(document.getElementById("appPaidNow")?.value) || 0)));
+      const dueAmt = Math.max(0, totalAmt - paidAmt);
+      const promDate = dueAmt > 0 ? (document.getElementById("appPromiseDate")?.value || date) : "";
+      const obj = { id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, amount: totalAmt, paidAmount: paidAmt, dueAmount: dueAmt, promiseDate: promDate, settled: dueAmt === 0, reminderChecked: false, serviceCompleted: false };
       p.appointments.unshift(obj);
-      ["appServiceType", "appDate", "appTime"].forEach((k) => { document.getElementById(k).value = ""; });
+      ["appServiceType", "appDate", "appTime", "appAmount", "appPaidNow", "appPromiseDate"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
       persistState(true);
       showToast("अपॉइंटमेंट फिक्स हो गया ✓");
       if (document.getElementById("appAutoSendPdfCheck")?.checked) sendAppointmentPdfToCustomerWhatsApp(obj.id);
@@ -2550,10 +2372,10 @@
 
       const dues = p.services.filter((s) => !s.settled && Number(s.dueAmount) > 0);
       document.getElementById("dueCountBadge").textContent = String(dues.length);
-      document.getElementById("duePaymentsList").innerHTML = dues.length ? dues.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.consumerName)} — Due ₹${s.dueAmount}</div><div class="item-sub">${escapeHtml(s.name)} · ${escapeHtml(s.promiseDate)}</div></div><div class="row-btns"><button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">PDF</button><button class="btn btn-whatsapp btn-xs" onclick="markServiceSettled('${s.id}')">Paid</button></div></div>`).join("") : `<div class="item-sub">No due payments.</div>`;
+      document.getElementById("duePaymentsList").innerHTML = dues.length ? dues.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.consumerName)} — Due ₹${s.dueAmount}</div><div class="item-sub">${escapeHtml(s.name)} · ${escapeHtml(s.promiseDate)}</div></div><div class="row-btns"><button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Image</button><button class="btn btn-whatsapp btn-xs" onclick="markServiceSettled('${s.id}')">Paid</button></div></div>`).join("") : `<div class="item-sub">No due payments.</div>`;
 
       document.getElementById("homeServicesCountBadge").textContent = String(p.services.length);
-      document.getElementById("servicesList").innerHTML = p.services.length ? p.services.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${escapeHtml(s.consumerName)} (${escapeHtml(resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone) || "-")}) · ${escapeHtml(s.date)}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Send PDF on WhatsApp</button></div>`).join("") : `<div class="item-sub">No services saved.</div>`;
+      document.getElementById("servicesList").innerHTML = p.services.length ? p.services.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${escapeHtml(s.consumerName)} (${escapeHtml(resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone) || "-")}) · ${escapeHtml(s.date)}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Send Image on WhatsApp</button></div>`).join("") : `<div class="item-sub">No services saved.</div>`;
 
       document.getElementById("staffList").innerHTML = p.staff.map((u) => `<div class="list-item"><div><div class="item-title">${escapeHtml(u.name)} <span class="badge badge-trial">${u.role}</span></div><div class="item-sub">ID: ${escapeHtml(u.id)} · PIN: ${escapeHtml(u.pin)}</div></div>${isAdm ? `<div class="row-btns"><button class="btn btn-soft btn-xs" onclick="startEditStaff('${u.id}')">Edit / Reset</button><button class="btn btn-danger btn-xs" onclick="deleteStaffMember('${u.id}')">Delete</button></div>` : ""}</div>`).join("");
       document.getElementById("offersList").innerHTML = p.offers.map((o) => `<div class="list-item"><div><div class="item-title">${escapeHtml(o.title)}</div><div class="item-sub">${escapeHtml(o.desc || "")}${o.targetPhone ? " · 📞 " + escapeHtml(o.targetPhone) : ""}</div></div><div class="row-btns"><button class="btn btn-whatsapp btn-xs" onclick="openSendOfferModal('${o.id}',true)">Send Image</button><button class="btn btn-soft btn-xs" onclick="openSendOfferModal('${o.id}',false)">Select</button></div></div>`).join("");
@@ -2564,17 +2386,20 @@
       const todayStr = getLocalDateStr();
       document.getElementById("appointmentsList").innerHTML = sortedApps.length ? sortedApps.map((a) => {
         const phoneStr = resolveCustomerSavedPhone(p, a.clientName, a.phone);
+        const amt = Number(a.amount || 0);
+        const due = Number(a.dueAmount || 0);
         const statusBadge = a.serviceCompleted
           ? `<span class="badge badge-active">Completed ✓</span>`
           : (a.date === todayStr ? `<span class="badge badge-warn">Today</span>` : `<span class="badge badge-trial">Confirmed</span>`);
+        const payBadge = amt > 0 ? `<span class="badge ${due > 0 ? "badge-warn" : "badge-active"}">${due > 0 ? "Due ₹" + due : "Paid ₹" + amt}</span>` : "";
         return `
           <div class="list-item">
             <div style="flex:1;min-width:200px;">
-              <div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)} ${statusBadge}</div>
-              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(a.time || "-")}</strong>${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
+              <div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)} ${statusBadge} ${payBadge}</div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(a.time || "-")}</strong>${amt > 0 ? ` · ₹${amt} (मिले ₹${Number(a.paidAmount || 0)})` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
             </div>
             <div class="row-btns">
-              <button class="btn btn-whatsapp btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${a.id}')">Send PDF on WhatsApp</button>
+              <button class="btn btn-whatsapp btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${a.id}')">Send Image on WhatsApp</button>
               ${phoneStr ? `<a class="btn btn-call btn-xs" href="tel:${escapeHtml(phoneStr)}">Call</a>` : ""}
               <button class="btn btn-soft btn-xs" onclick="markAppointmentCompleted('${a.id}')">${a.serviceCompleted ? "Reopen" : "Done ✓"}</button>
             </div>
@@ -2596,45 +2421,12 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function cleanupOldSharedDocs() {
-      if (!sharedDocsDbRef) return;
-      const lastRunKey = "bpm_shared_docs_cleanup_date";
-      const todayStr = getLocalDateStr();
-      try {
-        if (localStorage.getItem(lastRunKey) === todayStr) return;
-      } catch (e) {}
-
-      const cutoffTs = Date.now() - SHARED_DOC_MAX_AGE_MS;
-      sharedDocsDbRef
-        .orderByChild("createdAt")
-        .endAt(cutoffTs)
-        .once("value")
-        .then((snap) => {
-          if (!snap.exists()) {
-            try { localStorage.setItem(lastRunKey, todayStr); } catch (e) {}
-            return;
-          }
-          const updates = {};
-          snap.forEach((child) => {
-            updates[child.key] = null;
-          });
-          return sharedDocsDbRef.update(updates).then(() => {
-            try { localStorage.setItem(lastRunKey, todayStr); } catch (e) {}
-          });
-        })
-        .catch((err) => {
-          console.warn("Shared docs cleanup skipped:", err);
-        });
-    }
-
     function initFirebaseLiveSync() {
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         const db = firebase.database();
         dbRef = db.ref("bpm_cloud_state");
         ticketsDbRef = db.ref("bpm_support_tickets");
-        sharedDocsDbRef = db.ref("bpm_shared_docs");
-        cleanupOldSharedDocs();
         dbRef.on("value", (snap) => {
           const val = snap.val();
           if (val) { isRemoteApplying = true; appState = normalizeState(val); lastWrittenJson = JSON.stringify(appState); localStorage.setItem(STORAGE_KEY, lastWrittenJson); renderAll(); isRemoteApplying = false; }
@@ -2643,13 +2435,11 @@
       } catch (e) { setSyncStatus("offline", "Local Mode"); }
     }
 
-    if (!checkAndLoadPublicSharedDoc()) {
-      showDailyMotivationCardIfDue();
-      renderAll();
-      ["pointerdown", "touchstart", "click", "keydown", "scroll"].forEach((ev) => window.addEventListener(ev, resetInactivityAutoLock, { passive: true }));
-      resetInactivityAutoLock();
-      initFirebaseLiveSync();
-    }
+    showDailyMotivationCardIfDue();
+    renderAll();
+    ["pointerdown", "touchstart", "click", "keydown", "scroll"].forEach((ev) => window.addEventListener(ev, resetInactivityAutoLock, { passive: true }));
+    resetInactivityAutoLock();
+    initFirebaseLiveSync();
   </script>
 </body>
 </html>
