@@ -569,10 +569,7 @@
             <div class="field"><label data-t="totChargeLbl">कुल चार्ज (₹) *</label><input id="appAmount" class="input" type="number" min="0" placeholder="0" oninput="onAppPayModeChange()" /></div>
             <div class="field"><label data-t="paidNowLbl">एडवांस / अभी मिले (₹)</label><input id="appPaidNow" class="input" type="number" min="0" placeholder="0" oninput="updateAppointmentBillPreview()" /></div>
           </div>
-          <div class="grid-2">
-            <div class="field"><label data-t="payStatusLbl">पेमेंट स्थिति</label><select id="appPayMode" onchange="onAppPayModeChange()"><option value="PAID">Paid</option><option value="LATER">Due</option><option value="PARTIAL">Partial</option></select></div>
-            <div class="field"><label>Promise Date</label><input id="appPromiseDate" class="input" type="date" /></div>
-          </div>
+          <div class="field"><label data-t="payStatusLbl">पेमेंट स्थिति</label><select id="appPayMode" onchange="onAppPayModeChange()"><option value="PAID">Paid</option><option value="LATER">Due</option><option value="PARTIAL">Partial</option></select></div>
           <div class="bill-breakdown-box">
             <div class="bill-line"><span>कुल चार्ज:</span><strong id="appPrevTotal">₹0</strong></div>
             <div class="bill-line"><span>एडवांस / जमा:</span><strong id="appPrevPaid">₹0</strong></div>
@@ -1505,7 +1502,7 @@
         `सर्विस / पैकेज: ${a.serviceType}`,
         `तारीख व समय: ${a.date} · ${a.time}`,
         `कुल चार्ज: ₹${totalAmt} · एडवांस / जमा: ₹${paidAmt}`,
-        `बाकी बकाया: ₹${dueAmt} · स्थिति: ${payLabel}${dueAmt > 0 && a.promiseDate ? " · वादा: " + a.promiseDate : ""}`,
+        `बाकी बकाया: ₹${dueAmt} · स्थिति: ${payLabel}`,
         `स्थिति: ${a.serviceCompleted ? "पूर्ण (Completed) ✓" : "कन्फर्म (Confirmed) ✓"}`
       ];
       for (const r of rows) {
@@ -1842,9 +1839,6 @@
       const paidEl = document.getElementById("appPaidNow");
       if (paidEl && mode === "PAID") paidEl.value = total ? String(total) : "0";
       if (paidEl && mode === "LATER") paidEl.value = "0";
-      if (mode !== "PAID" && !document.getElementById("appPromiseDate")?.value) {
-        document.getElementById("appPromiseDate").value = document.getElementById("appDate")?.value || getLocalDateStr();
-      }
       updateAppointmentBillPreview();
     }
     function addAppointment() {
@@ -1854,10 +1848,10 @@
       const mode = document.getElementById("appPayMode")?.value || "PAID";
       let paidAmt = mode === "PAID" ? totalAmt : (mode === "LATER" ? 0 : Math.min(totalAmt, Math.max(0, Number(document.getElementById("appPaidNow")?.value) || 0)));
       const dueAmt = Math.max(0, totalAmt - paidAmt);
-      const promDate = dueAmt > 0 ? (document.getElementById("appPromiseDate")?.value || date) : "";
+      const promDate = dueAmt > 0 ? date : "";
       const obj = { id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, amount: totalAmt, paidAmount: paidAmt, dueAmount: dueAmt, promiseDate: promDate, settled: dueAmt === 0, reminderChecked: false, serviceCompleted: false };
       p.appointments.unshift(obj);
-      ["appServiceType", "appDate", "appTime", "appAmount", "appPaidNow", "appPromiseDate"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
+      ["appServiceType", "appDate", "appTime", "appAmount", "appPaidNow"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
       updateAppointmentBillPreview();
       persistState(true);
       showToast("अपॉइंटमेंट फिक्स हो गया ✓");
