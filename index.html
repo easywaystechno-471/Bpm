@@ -460,19 +460,6 @@
         </div>
 
         <div class="card">
-          <div class="section-title"><span data-t="dueListTitle">⏰ बाकी पैसे की लिस्ट (Due Payments)</span><span class="badge badge-warn" id="dueCountBadge">0</span></div>
-          <div id="duePaymentsList"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-title">
-            <span data-t="allSrvTitle">💆‍♀️ दी गई सभी सर्विसेज (Image Receipt)</span>
-            <div class="row-btns"><span class="badge badge-trial" id="homeServicesCountBadge">0</span><button class="btn btn-primary btn-xs" onclick="openSectionTab('services')" data-t="newSrvBtn">+ नई सर्विस</button></div>
-          </div>
-          <div id="servicesList"></div>
-        </div>
-
-        <div class="card">
           <div class="section-title"><span data-t="savedCustTitle">👩 सेव कस्टमर्स की लिस्ट</span><span class="badge badge-trial" id="homeCustomersCountBadge">0</span></div>
           <div id="homeCustomersList"></div>
         </div>
@@ -517,6 +504,13 @@
           </div>
           <label class="check-row" style="background:#f0fdf4;border-color:#86efac;"><input type="checkbox" id="srvAutoSendPdfCheck" checked /><span data-t="autoWaPdfLbl">सेव होते ही इमेज रसीद बनाकर कस्टमर के WhatsApp Send बॉक्स में खोलें</span></label>
           <button class="btn btn-whatsapp btn-block" onclick="saveServiceAndSendPdf()" data-t="saveAndSendPdfBtn">Save & Send Image on WhatsApp</button>
+        </div>
+        <div class="card">
+          <div class="section-title">
+            <span data-t="allSrvTitle">💆‍♀️ दी गई सभी सर्विसेज (Image Receipt)</span>
+            <span class="badge badge-trial" id="homeServicesCountBadge">0</span>
+          </div>
+          <div id="servicesList"></div>
         </div>
       </section>
 
@@ -1237,9 +1231,14 @@
 
     function setActiveParlorLocal(parlorId, markLoggedIn = false) {
       if (!parlorId) return;
-      appState.activeParlorId = parlorId; registeredParlorId = parlorId;
+      appState.activeParlorId = parlorId;
+      registeredParlorId = parlorId;
       try { localStorage.setItem(REGISTERED_PARLOR_ID_KEY, parlorId); } catch (e) {}
-      if (markLoggedIn) { isAppLoggedIn = true; quickUnlockKeypadActive = false; try { localStorage.setItem(LOGGED_IN_FLAG_KEY, "1"); } catch (e) {} }
+      if (markLoggedIn) {
+        isAppLoggedIn = true;
+        quickUnlockKeypadActive = false;
+        try { localStorage.setItem(LOGGED_IN_FLAG_KEY, "1"); } catch (e) {}
+      }
     }
 
     function openSupportFromAnyScreen() {
@@ -1330,7 +1329,9 @@
       for (const rItem of (Array.isArray(remoteList) ? remoteList : [])) {
         if (!rItem?.id) continue;
         const prev = map.get(rItem.id);
-        if (!prev || prev.synced !== false) {
+        const rTs = getItemTimestampMs(rItem);
+        const lTs = prev ? getItemTimestampMs(prev) : 0;
+        if (!prev || prev.synced !== false || rTs >= lTs) {
           map.set(rItem.id, { ...prev, ...rItem, synced: true });
         }
       }
@@ -1360,11 +1361,17 @@
         });
       }
       const keys = Object.keys(parlors); if (!keys.length) return fb;
+      const resolvedActiveId = (raw.activeParlorId && parlors[raw.activeParlorId])
+        ? raw.activeParlorId
+        : ((registeredParlorId && parlors[registeredParlorId]) ? registeredParlorId : keys[0]);
+      if (registeredParlorId && parlors[registeredParlorId]) {
+        try { localStorage.setItem(REGISTERED_PARLOR_ID_KEY, registeredParlorId); } catch (e) {}
+      }
       return {
         appMeta: { latestVersion: String(raw.appMeta?.latestVersion || CURRENT_APP_VERSION), apkUrl: String(raw.appMeta?.apkUrl || APK_DIRECT_URL), updateNotes: String(raw.appMeta?.updateNotes || "Update") },
         broadcast: { id: String(raw.broadcast?.id || ""), type: String(raw.broadcast?.type || "NOTIFICATION"), title: String(raw.broadcast?.title || ""), message: String(raw.broadcast?.message || "") },
         appAdmin: { id: String(raw.appAdmin?.id || DEFAULT_APP_ADMIN_ID).toUpperCase(), pin: String(raw.appAdmin?.pin || DEFAULT_APP_ADMIN_PIN), email: String(raw.appAdmin?.email || DEFAULT_APP_ADMIN_EMAIL).trim().toLowerCase() },
-        activeParlorId: (registeredParlorId && parlors[registeredParlorId]) ? registeredParlorId : (parlors[raw.activeParlorId] ? raw.activeParlorId : keys[0]),
+        activeParlorId: (registeredParlorId && parlors[registeredParlorId] && !isAppAdminUnlocked) ? registeredParlorId : resolvedActiveId,
         parlors
       };
     }
@@ -1432,7 +1439,11 @@
 
     let appState = (() => { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return normalizeState(JSON.parse(r)); } catch (e) {} return createDefaultState(); })();
     Object.values(appState.parlors || {}).forEach((p) => (p.notifications || []).forEach((n) => { if (n?.id) knownNotificationIds.add(n.id); }));
-    const getCurrentParlor = () => (registeredParlorId && appState.parlors[registeredParlorId]) ? appState.parlors[registeredParlorId] : (appState.parlors[appState.activeParlorId] || Object.values(appState.parlors)[0]);
+    const getCurrentParlor = () => {
+      if (isAppAdminUnlocked && appState.activeParlorId && appState.parlors[appState.activeParlorId]) return appState.parlors[appState.activeParlorId];
+      if (registeredParlorId && appState.parlors[registeredParlorId]) return appState.parlors[registeredParlorId];
+      return appState.parlors[appState.activeParlorId] || Object.values(appState.parlors)[0];
+    };
     const isPrimaryParlorAdmin = (p = getCurrentParlor()) => String(p?.activeUser?.role || "ADMIN").toUpperCase() === "ADMIN" || isAppAdminUnlocked;
     const getAvailableStars = (p) => Math.max(0, Number(p.starsEarned || 0) - Number(p.starsRedeemed || 0));
 
@@ -1470,7 +1481,7 @@
         }
         const cloudPayload = buildLightweightCloudPayload(appState);
         const cloudJson = JSON.stringify(cloudPayload);
-        if (cloudJson !== lastWrittenJson || hasPendingCloudSync) {
+        if (cloudJson !== lastWrittenJson) {
           lastWrittenJson = cloudJson; setSyncStatus("syncing", "Auto Syncing...");
           dbRef.set(cloudPayload).then(() => {
             markAllLocalItemsSynced(appState);
@@ -1490,8 +1501,19 @@
 
     function flushPendingAutoSync() {
       if (hasPendingCloudSync && navigator.onLine !== false && dbRef) {
-        lastWrittenJson = "";
-        persistState(true);
+        const cloudPayload = buildLightweightCloudPayload(appState);
+        const cloudJson = JSON.stringify(cloudPayload);
+        if (cloudJson !== lastWrittenJson) {
+          persistState(true);
+        } else {
+          markAllLocalItemsSynced(appState);
+          hasPendingCloudSync = false;
+          try {
+            localStorage.removeItem(PENDING_SYNC_KEY);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          } catch (e) {}
+          setSyncStatus("online", "Auto Synced ✓");
+        }
       }
     }
 
@@ -2678,14 +2700,10 @@
       if (!remainingKeys.length) {
         const fresh = createDefaultState();
         appState.parlors = fresh.parlors;
-        appState.activeParlorId = fresh.activeParlorId;
-        registeredParlorId = fresh.activeParlorId;
+        setActiveParlorLocal(fresh.activeParlorId, isAppLoggedIn);
       } else if (appState.activeParlorId === targetId || registeredParlorId === targetId) {
-        const nextId = remainingKeys[0];
-        appState.activeParlorId = nextId;
-        registeredParlorId = nextId;
+        setActiveParlorLocal(remainingKeys[0], isAppLoggedIn);
       }
-      try { localStorage.setItem(REGISTERED_PARLOR_ID_KEY, registeredParlorId); } catch (e) {}
 
       lastWrittenJson = "";
       persistState(true);
@@ -2815,9 +2833,6 @@
       document.getElementById("homeCustomersCountBadge").textContent = String(p.consumers.length);
       document.getElementById("homeCustomersList").innerHTML = p.consumers.map(clientCard).join("") || `<div class="item-sub">No customers.</div>`;
 
-      const dues = getAllDueRecords(p);
-      document.getElementById("dueCountBadge").textContent = String(dues.length);
-      document.getElementById("duePaymentsList").innerHTML = dues.length ? dues.map((d) => `<div class="list-item"><div><div class="item-title">${escapeHtml(d.customerName)} — Due ₹${d.dueAmount}</div><div class="item-sub">${escapeHtml(d.title)} · प्रॉमिस डेट: <strong>${escapeHtml(d.promiseDate)}</strong></div></div><div class="row-btns">${d.sourceType === "SERVICE" ? `<button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${d.id}')">Image</button>` : `<button class="btn btn-soft btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${d.id}')">Image</button>`}<button class="btn btn-whatsapp btn-xs" onclick="markDueSettledBySource('${d.sourceType}','${d.id}')">Paid</button></div></div>`).join("") : `<div class="item-sub">No due payments.</div>`;
       if (document.getElementById("allDuesModal")?.classList.contains("open")) renderAllDuesModal();
 
       document.getElementById("homeServicesCountBadge").textContent = String(p.services.length);
