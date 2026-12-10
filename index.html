@@ -949,6 +949,20 @@
       showToast(currentLang === "en" ? "Language switched to English" : "भाषा हिंदी में बदल गई");
     }
 
+    function formatTimeTwelveHour(timeStr) {
+      const raw = String(timeStr || "").trim();
+      if (!raw) return "-";
+      const match = raw.match(/^(\d{1,2}):(\d{2})/);
+      if (!match) return raw;
+      let hour24 = parseInt(match[1], 10);
+      const minute = match[2];
+      if (isNaN(hour24)) return raw;
+      const period = hour24 >= 12 ? "PM" : "AM";
+      let hour12 = hour24 % 12;
+      if (hour12 === 0) hour12 = 12;
+      return `${String(hour12).padStart(2, "0")}:${minute} ${period}`;
+    }
+
     function generateAutoPassKey(parlorName = "BPM") {
       const cleaned = String(parlorName || "BPM")
         .replace(/\bbeauty\b|\bparlour\b|\bparlor\b|\bsalon\b|\bspa\b|\bstudio\b/gi, "")
@@ -1480,6 +1494,7 @@
       const totalAmt = Number(a.amount || 0);
       const paidAmt = Number(a.paidAmount || 0);
       const dueAmt = Math.max(0, Number(a.dueAmount || 0));
+      const timeFormatted = formatTimeTwelveHour(a.time);
       const payLabel = dueAmt <= 0 && totalAmt > 0 ? "Paid ✓" : (paidAmt > 0 ? `Partial (जमा ₹${paidAmt} · बकाया ₹${dueAmt})` : (totalAmt > 0 ? `Due (बकाया ₹${dueAmt})` : "—"));
 
       ctx.fillStyle = "#fff8fc"; ctx.fillRect(0, 0, w, h);
@@ -1500,7 +1515,7 @@
         `क्लाइंट का नाम: ${a.clientName}`,
         `मोबाइल नंबर: ${a.phone || "-"}`,
         `सर्विस / पैकेज: ${a.serviceType}`,
-        `तारीख व समय: ${a.date} · ${a.time}`,
+        `तारीख व समय: ${a.date} · ${timeFormatted}`,
         `कुल चार्ज: ₹${totalAmt} · एडवांस / जमा: ₹${paidAmt}`,
         `बाकी बकाया: ₹${dueAmt} · स्थिति: ${payLabel}`,
         `स्थिति: ${a.serviceCompleted ? "पूर्ण (Completed) ✓" : "कन्फर्म (Confirmed) ✓"}`
@@ -1532,7 +1547,7 @@
       document.body.removeChild(a);
     }
 
-    function deliverCanvasImageToWhatsApp(dataUrl, fileName, phone, shareTitle, waText) {
+    function deliverCanvasImageToWhatsApp(dataUrl, fileName, phone, shareTitle, waText = "") {
       if (!dataUrl) return showToast("इमेज तैयार नहीं हो सकी");
       const tenDigit = normalizeTenDigitPhone(phone);
       const waDigits = sanitizeWhatsAppPhone(phone);
@@ -1551,7 +1566,8 @@
         const imgFile = new File([blob], fileName, { type: "image/jpeg" });
         if (typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [imgFile] }))) {
           try {
-            await navigator.share({ files: [imgFile], title: shareTitle, text: waText });
+            const shareObj = waText ? { files: [imgFile], title: shareTitle, text: waText } : { files: [imgFile] };
+            await navigator.share(shareObj);
             return;
           } catch (e) { if (e?.name === "AbortError") return; }
         }
@@ -1572,10 +1588,9 @@
       if (targetPhone && s.consumerPhone !== targetPhone) s.consumerPhone = targetPhone;
       const receiptNo = String(s.id || "").replace(/\D/g, "").slice(-6) || "0043";
       const fileName = `Receipt_RCP${receiptNo}.jpg`;
-      const msg = `*${p.name}* (${p.city || ""})\n${s.consumerName} जी, आपकी *${s.name}* की रसीद (₹${s.amount}${Number(s.dueAmount) > 0 ? ", बाकी ₹" + s.dueAmount : ""}) तैयार है।`;
       const img = new Image();
-      img.onload = () => deliverCanvasImageToWhatsApp(renderReceiptSheetDataUrl(p, s, img), fileName, targetPhone, fileName, msg);
-      img.onerror = () => deliverCanvasImageToWhatsApp(renderReceiptSheetDataUrl(p, s, null), fileName, targetPhone, fileName, msg);
+      img.onload = () => deliverCanvasImageToWhatsApp(renderReceiptSheetDataUrl(p, s, img), fileName, targetPhone, fileName, "");
+      img.onerror = () => deliverCanvasImageToWhatsApp(renderReceiptSheetDataUrl(p, s, null), fileName, targetPhone, fileName, "");
       img.src = getParlorLogoForImage(p);
     }
 
@@ -1586,11 +1601,9 @@
       if (targetPhone && a.phone !== targetPhone) a.phone = targetPhone;
       const slipNo = String(a.id || "").replace(/\D/g, "").slice(-6) || "1048";
       const fileName = `Appointment_APP${slipNo}.jpg`;
-      const amtInfo = Number(a.amount || 0) > 0 ? ` · कुल ₹${a.amount} · जमा ₹${Number(a.paidAmount || 0)}${Number(a.dueAmount || 0) > 0 ? " · बकाया ₹" + a.dueAmount : " (Paid)"}` : "";
-      const msg = `*${p.name}* (${p.city || ""})\n${a.clientName} जी, आपका *${a.serviceType}* का अपॉइंटमेंट 📅 *${a.date}* को ⏰ *${a.time}* बजे फिक्स हो गया है${amtInfo}।`;
       const img = new Image();
-      img.onload = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, img), fileName, targetPhone, fileName, msg);
-      img.onerror = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, null), fileName, targetPhone, fileName, msg);
+      img.onload = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, img), fileName, targetPhone, fileName, "");
+      img.onerror = () => deliverCanvasImageToWhatsApp(renderAppointmentSlipDataUrl(p, a, null), fileName, targetPhone, fileName, "");
       img.src = getParlorLogoForImage(p);
     }
 
@@ -1609,10 +1622,9 @@
       const p = getCurrentParlor();
       const targetPhone = getSelectedOfferTargetPhone(p, phone);
       const fileName = `Offer_${String(offer.title || "Offer").replace(/\s+/g, "_")}.jpg`;
-      const msg = `*${p.name}* (${p.city || ""})\nखास ऑफ़र: *${offer.title}*${offer.desc ? " (" + offer.desc + ")" : ""}`;
       const img = new Image();
-      img.onload = () => deliverCanvasImageToWhatsApp(renderOfferPosterDataUrl(p, offer, img), fileName, targetPhone, offer.title, msg);
-      img.onerror = () => deliverCanvasImageToWhatsApp(renderOfferPosterDataUrl(p, offer, null), fileName, targetPhone, offer.title, msg);
+      img.onload = () => deliverCanvasImageToWhatsApp(renderOfferPosterDataUrl(p, offer, img), fileName, targetPhone, offer.title, "");
+      img.onerror = () => deliverCanvasImageToWhatsApp(renderOfferPosterDataUrl(p, offer, null), fileName, targetPhone, offer.title, "");
       img.src = getParlorLogoForImage(p);
     }
 
@@ -1865,7 +1877,7 @@
     function getDateTriggeredReminders() {
       const p = getCurrentParlor(), today = getLocalDateStr(), out = [];
       for (const s of p.services) if (!s.settled && Number(s.dueAmount) > 0 && s.promiseDate && s.promiseDate <= today) out.push({ type: "DUE", id: s.id, title: `${s.consumerName} — Due ₹${s.dueAmount}`, sub: `${s.name} · ${s.promiseDate}`, phone: s.consumerPhone, checked: Boolean(s.reminderChecked) });
-      for (const a of p.appointments) if (!a.serviceCompleted && a.date && (new Date(a.date) - new Date(today)) / DAY_MS <= APPOINTMENT_ADVANCE_REMINDER_DAYS) out.push({ type: "APP", id: a.id, title: `${a.clientName} — ${a.serviceType}`, sub: `${a.date} ${a.time}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
+      for (const a of p.appointments) if (!a.serviceCompleted && a.date && (new Date(a.date) - new Date(today)) / DAY_MS <= APPOINTMENT_ADVANCE_REMINDER_DAYS) out.push({ type: "APP", id: a.id, title: `${a.clientName} — ${a.serviceType}`, sub: `${a.date} ${formatTimeTwelveHour(a.time)}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
       return out;
     }
     function toggleReminderChecked(type, id) {
@@ -2400,6 +2412,7 @@
         const phoneStr = resolveCustomerSavedPhone(p, a.clientName, a.phone);
         const amt = Number(a.amount || 0);
         const due = Number(a.dueAmount || 0);
+        const timeFormatted = formatTimeTwelveHour(a.time);
         const statusBadge = a.serviceCompleted
           ? `<span class="badge badge-active">Completed ✓</span>`
           : (a.date === todayStr ? `<span class="badge badge-warn">Today</span>` : `<span class="badge badge-trial">Confirmed</span>`);
@@ -2408,7 +2421,7 @@
           <div class="list-item">
             <div style="flex:1;min-width:200px;">
               <div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)} ${statusBadge} ${payBadge}</div>
-              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(a.time || "-")}</strong>${amt > 0 ? ` · कुल ₹${amt} · जमा ₹${Number(a.paidAmount || 0)} · बकाया ₹${due}` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(timeFormatted)}</strong>${amt > 0 ? ` · कुल ₹${amt} · जमा ₹${Number(a.paidAmount || 0)} · बकाया ₹${due}` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
             </div>
             <div class="row-btns">
               <button class="btn btn-whatsapp btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${a.id}')">Send Image on WhatsApp</button>
