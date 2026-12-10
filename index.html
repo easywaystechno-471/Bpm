@@ -131,6 +131,8 @@
     .red-x{background:#fee2e2;color:#dc2626;border:1.5px solid #fca5a5;width:30px;height:30px;border-radius:999px;font-weight:800;cursor:pointer;display:inline-grid;place-items:center}
     .motivation-overlay{position:fixed;inset:0;z-index:80;background:linear-gradient(160deg,#3b0a2a,#1c0b1e);display:flex;align-items:center;justify-content:center;padding:18px}
     .motivation-card{width:100%;max-width:410px;background:#fffdf9;border:2px solid #f472b6;border-radius:20px;padding:18px 15px;text-align:center}
+    .plan-lock-overlay{position:fixed;inset:0;z-index:70;background:rgba(23,12,18,.78);display:flex;align-items:center;justify-content:center;padding:18px}
+    .plan-lock-card{width:100%;max-width:420px;background:#fff;border:2px solid var(--rose);border-radius:20px;padding:18px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,.35)}
     .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1b1217;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;font-weight:700;z-index:90;display:none;white-space:nowrap;max-width:92vw;box-shadow:0 8px 20px rgba(0,0,0,.28)}
     .toast.show{display:block}
   </style>
@@ -146,6 +148,26 @@
       </div>
       <div class="badge badge-warn" style="display:block;padding:9px;border-radius:12px;margin-bottom:12px;">आपका हुनर, BPM का साथ — तरक्की का है सच्चा मार्ग।</div>
       <button class="btn btn-primary btn-block" data-t="claimDay" onclick="claimAndDismissDailyCard()">दिन को अपना बना लें</button>
+    </div>
+  </div>
+
+  <!-- PLAN EXPIRED LOCK GATE -->
+  <div id="planExpiredLockOverlay" class="plan-lock-overlay hidden">
+    <div class="plan-lock-card">
+      <div class="lock-icon-circle" style="margin:0 auto 10px;">⏳</div>
+      <div style="font-size:18px;font-weight:800;color:var(--rose-dark);">प्लान / ट्रायल अवधि समाप्त</div>
+      <div class="item-sub" style="margin-top:6px;color:var(--ink);" id="planLockDetailText">आपका 30-दिन ट्रायल या प्लान समाप्त हो गया है। आपका पुराना डेटा सुरक्षित है—जारी रखने के लिए प्लान चुनें।</div>
+      <div class="card-rose" style="margin-top:12px;text-align:left;font-size:12px;">
+        <div>• Monthly: ₹149 (30 Days)</div>
+        <div>• Quarterly: ₹349 (90 Days)</div>
+        <div>• Half-Yearly: ₹599 (180 Days)</div>
+        <div>• Yearly: ₹999 (365 Days)</div>
+      </div>
+      <div class="row-btns" style="margin-top:12px;">
+        <button class="btn btn-primary btn-block" onclick="openPlansModal('yearly')">💳 Plans देखें व रिन्यू करें</button>
+        <button class="btn btn-soft btn-sm btn-block" onclick="exportParlorBackupJson()">📤 Backup (.json) सेव करें</button>
+        <button class="btn btn-outline btn-sm btn-block" onclick="logoutCurrentSession()">Log Out</button>
+      </div>
     </div>
   </div>
 
@@ -243,8 +265,9 @@
             <div class="entry-big-sub" data-t="loginRegParlorSub">Parlor ID/PIN या Pass Key → Admin/Staff ID/PIN</div>
           </div>
         </div>
-        <div style="display:flex;justify-content:center;">
-          <button class="btn btn-soft" onclick="openSupportFromAnyScreen()">🛟 Support</button>
+        <div class="row-btns" style="justify-content:center;">
+          <button class="btn btn-soft btn-sm" onclick="openSupportFromAnyScreen()">🛟 Support</button>
+          <button class="btn btn-outline btn-sm" onclick="triggerRestoreBackupPicker()">📥 Restore Backup</button>
         </div>
       </div>
 
@@ -590,7 +613,14 @@
       <!-- TAB 7: REMINDERS -->
       <section id="tab-reminders" class="tab-view hidden">
         <div class="card">
-          <div class="section-title"><span data-t="remTitle">🔔 ज़रूरी रिमाइंडर</span><div class="row-btns"><span class="badge badge-expired" id="pendingRemBadge">0 Pending</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div></div>
+          <div class="section-title"><span data-t="remTitle">🔔 ज़रूरी रिमाइंडर व अलर्ट्स</span><div class="row-btns"><span class="badge badge-expired" id="pendingRemBadge">0 Pending</span><button class="red-x" onclick="openSectionTab('home')">✕</button></div></div>
+          <div class="card-rose" id="dailyIncomeSummaryBanner" style="padding:10px 12px;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div class="item-title" id="todayCollectedBannerText">💰 आज की जमा राशि (Today's Collection): ₹0</div>
+              <button class="btn btn-soft btn-xs" onclick="playPaymentChimeSound(true)">🔔 Test Sound</button>
+            </div>
+            <div class="item-sub" id="todayCollectedSubText" style="margin-top:4px;">स्टाफ या एडमिन द्वारा जमा होने वाले हर पैसे का नोटिफिकेशन व रिंगटोन अलर्ट यहाँ मिलेगा।</div>
+          </div>
           <div id="remindersCenterList"></div>
         </div>
       </section>
@@ -696,6 +726,18 @@
     </nav>
   </div>
 
+  <!-- HIDDEN BACKUP FILE INPUT -->
+  <input type="file" id="restoreBackupFileInput" accept=".json,application/json" class="hidden" onchange="handleRestoreBackupFile(event)" />
+
+  <!-- ALL DUES SUMMARY MODAL -->
+  <div class="modal-backdrop" id="allDuesModal">
+    <div class="modal-box">
+      <div class="modal-head"><strong>⏰ अब तक की सभी उधारी (All Dues)</strong><button class="red-x" onclick="closeModal('allDuesModal')">✕</button></div>
+      <div class="card-rose" id="allDuesSummaryHeader" style="padding:10px 12px;margin-bottom:10px;"></div>
+      <div id="allDuesModalList"></div>
+    </div>
+  </div>
+
   <!-- PIN INCOME PRIMARY ADMIN AUTH MODAL -->
   <div class="modal-backdrop" id="pinIncomeAuthModal">
     <div class="modal-box">
@@ -775,12 +817,12 @@
     <div class="modal-box">
       <div class="modal-head"><strong>Purchase Plans (Razorpay)</strong><button class="red-x" onclick="closeModal('plansModal')">✕</button></div>
       <div class="plan-grid">
-        <div class="plan-card"><div><div class="item-title">Monthly</div><div class="plan-price">₹99</div><div class="plan-meta">30 Days</div></div><button class="btn btn-razorpay btn-sm btn-block" onclick="selectPlanAndPay('monthly')">Pay ₹99</button></div>
-        <div class="plan-card"><div><div class="item-title">Quarterly</div><div class="plan-price">₹199</div><div class="plan-meta">90 Days</div></div><button class="btn btn-razorpay btn-sm btn-block" onclick="selectPlanAndPay('quarterly')">Pay ₹199</button></div>
-        <div class="plan-card popular"><div><div class="item-title">Half-Yearly</div><div class="plan-price">₹399</div><div class="plan-meta">180 Days</div></div><button class="btn btn-razorpay btn-sm btn-block" onclick="selectPlanAndPay('halfyearly')">Pay ₹399</button></div>
-        <div class="plan-card"><div><div class="item-title">Yearly</div><div class="plan-price">₹499</div><div class="plan-meta">365 Days</div></div><button class="btn btn-primary btn-sm btn-block" onclick="selectPlanAndPay('yearly')">Pay ₹499</button></div>
+        <div class="plan-card"><div><div class="item-title">Monthly</div><div class="plan-price">₹149</div><div class="plan-meta">30 Days</div></div><button class="btn btn-razorpay btn-sm btn-block" onclick="selectPlanAndPay('monthly')">Pay ₹149</button></div>
+        <div class="plan-card"><div><div class="item-title">Quarterly</div><div class="plan-price">₹349</div><div class="plan-meta">90 Days · Save ₹98</div></div><button class="btn btn-razorpay btn-sm btn-block" onclick="selectPlanAndPay('quarterly')">Pay ₹349</button></div>
+        <div class="plan-card popular"><div><div class="item-title">Half-Yearly</div><div class="plan-price">₹599</div><div class="plan-meta">180 Days · Most Popular</div></div><button class="btn btn-razorpay btn-sm btn-block" onclick="selectPlanAndPay('halfyearly')">Pay ₹599</button></div>
+        <div class="plan-card"><div><div class="item-title">Yearly</div><div class="plan-price">₹999</div><div class="plan-meta">365 Days · Best Value</div></div><button class="btn btn-primary btn-sm btn-block" onclick="selectPlanAndPay('yearly')">Pay ₹999</button></div>
       </div>
-      <div class="field" style="margin-top:10px;"><label>Selected Plan</label><select id="planSelect" onchange="updatePlanSummary()"><option value="monthly">Monthly — ₹99 (30 Days)</option><option value="quarterly">Quarterly — ₹199 (90 Days)</option><option value="halfyearly">Half-Yearly — ₹399 (180 Days)</option><option value="yearly" selected>Yearly — ₹499 (365 Days)</option></select></div>
+      <div class="field" style="margin-top:10px;"><label>Selected Plan</label><select id="planSelect" onchange="updatePlanSummary()"><option value="monthly">Monthly — ₹149 (30 Days)</option><option value="quarterly">Quarterly — ₹349 (90 Days)</option><option value="halfyearly">Half-Yearly — ₹599 (180 Days)</option><option value="yearly" selected>Yearly — ₹999 (365 Days)</option></select></div>
       <div class="field"><label>Mobile Number</label><input id="payerPhoneInput" class="input" type="tel" /></div>
       <div class="card-rose" id="planSummaryBox"></div>
       <button class="btn btn-razorpay btn-block" onclick="startRazorpayCheckout()">💳 Pay Now with Razorpay</button>
@@ -800,7 +842,15 @@
 
   <div class="modal-backdrop" id="parlorModal">
     <div class="modal-box">
-      <div class="modal-head"><strong>Parlor Profile & New Parlor</strong><button class="red-x" onclick="closeModal('parlorModal')">✕</button></div>
+      <div class="modal-head"><strong>Parlor Profile, Backup & New Parlor</strong><button class="red-x" onclick="closeModal('parlorModal')">✕</button></div>
+      <div class="card-rose" style="margin-bottom:10px;">
+        <div class="section-title"><span>💾 Backup & Restore (नया फ़ोन)</span></div>
+        <div class="item-sub" style="margin-bottom:8px;">पुराने फ़ोन से बैकअप फ़ाइल (.json) सेव करें और नए फ़ोन में वही फ़ाइल चुनकर डेटा वापस लाएँ।</div>
+        <div class="row-btns">
+          <button class="btn btn-soft btn-sm" style="flex:1;" onclick="exportParlorBackupJson()">📤 Export Backup (.json)</button>
+          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="triggerRestoreBackupPicker()">📥 Import / Restore</button>
+        </div>
+      </div>
       <div class="card-rose hidden" id="parlorCredentialsResetBox">
         <div class="section-title"><span>🔐 Parlor ID, Logo & PIN</span></div>
         <div class="field"><label>Parlor Logo</label><div style="display:flex;align-items:center;gap:10px;"><img id="editParlorLogoPreview" class="logo-upload-preview" alt="Logo" /><input type="file" accept="image/*" class="input" style="padding:6px;" onchange="handleLogoFileUpload(event,'editParlorLogoPreview','editParlorLogoData')" /><input type="hidden" id="editParlorLogoData" /></div></div>
@@ -833,14 +883,15 @@
       appId: "1:161100778364:web:3399b93190271f5e84b2f9"
     };
     const APK_DIRECT_URL = "https://easywaystechno-471.github.io/Bpm/app-release.apk";
-    const DAY_MS = 86400000, TRIAL_DAYS = 30, DAYS_PER_STAR = 5, AUTO_LOCK_IDLE_MS = 60000, APPOINTMENT_ADVANCE_REMINDER_DAYS = 7;
+    const DAY_MS = 86400000, TRIAL_DAYS = 30, DAYS_PER_STAR = 5, AUTO_LOCK_IDLE_MS = 60000, APPOINTMENT_ADVANCE_REMINDER_DAYS = 3;
+    const CLOUD_RETENTION_DAYS = 10, CLOUD_RETENTION_MS = CLOUD_RETENTION_DAYS * DAY_MS;
     const PLANS = {
-      monthly: { id: "monthly", label: "Monthly Plan", price: 99, days: 30 },
-      quarterly: { id: "quarterly", label: "Quarterly Plan", price: 199, days: 90 },
-      halfyearly: { id: "halfyearly", label: "Half-Yearly Plan", price: 399, days: 180 },
-      yearly: { id: "yearly", label: "Yearly Plan", price: 499, days: 365 }
+      monthly: { id: "monthly", label: "Monthly Plan", price: 149, days: 30 },
+      quarterly: { id: "quarterly", label: "Quarterly Plan", price: 349, days: 90 },
+      halfyearly: { id: "halfyearly", label: "Half-Yearly Plan", price: 599, days: 180 },
+      yearly: { id: "yearly", label: "Yearly Plan", price: 999, days: 365 }
     };
-    const DEFAULT_TILE_ORDER = ["staff", "offers", "parlor", "pin", "clients", "appoints", "sync", "logout"];
+    const DEFAULT_TILE_ORDER = ["dues", "staff", "offers", "parlor", "pin", "clients", "appoints", "sync", "logout"];
     const MOTIVATION_MESSAGES = [
       { main: "सब्र का फल मीठा होता है", sub: "आज सभी से मुस्कुरा करके बात करें।" },
       { main: "आपकी मुस्कान ही पार्लर की असली पहचान है", sub: "आज हर क्लाइंट को अपनापन और पूरा ध्यान दें।" },
@@ -879,10 +930,10 @@
         activeOffersTitle: "एक्टिव ऑफ़र्स (Image)", saveCustTitle: "👩 कस्टमर डेटा सेव करें", custNameLbl: "कस्टमर का नाम *",
         notesLbl: "नोट्स / पसंद", saveCustBtn: "कस्टमर सेव करें", newAppTitle: "📅 नया अपॉइंटमेंट (Image Slip + Billing)",
         dateLbl: "तारीख *", timeLbl: "समय *", fixAppBtn: "अपॉइंटमेंट फिक्स करें & Send Image", fixedAppTitle: "तय किए गए अपॉइंटमेंट्स (Fixed Appointments)",
-        remTitle: "🔔 ज़रूरी रिमाइंडर", asstTitle: "✨ BPM असिस्टेंट", askBtn: "पूछें",
+        remTitle: "🔔 ज़रूरी रिमाइंडर व अलर्ट्स", asstTitle: "✨ BPM असिस्टेंट", askBtn: "पूछें",
         subjLbl: "समस्या का विषय *", probLbl: "समस्या लिखें *", sendTktBtn: "App Admin को टिकट भेजें",
         navHome: "होम (Home)", navSrv: "सर्विस", navRem: "रिमाइंडर", navAsst: "BPM असिस्टेंट", navSup: "सपोर्ट",
-        tileStaff: "स्टाफ (Staff)", tileOffers: "ऑफ़र (Offers)", tileParlor: "पार्लर प्रोफ़ाइल", tilePin: "PIN इनकम",
+        tileDues: "ड्यूज (Dues)", tileStaff: "स्टाफ (Staff)", tileOffers: "ऑफ़र (Offers)", tileParlor: "पार्लर प्रोफ़ाइल", tilePin: "PIN इनकम",
         tileClients: "कस्टमर", tileAppoints: "अपॉइंटमेंट", tileSync: "क्लाउड सिंक", tileLogout: "Log Out"
       },
       en: {
@@ -916,25 +967,25 @@
         activeOffersTitle: "Active Offers (Image)", saveCustTitle: "👩 Save Customer Data", custNameLbl: "Customer Name *",
         notesLbl: "Notes / Preference", saveCustBtn: "Save Customer", newAppTitle: "📅 New Appointment (Image Slip + Billing)",
         dateLbl: "Date *", timeLbl: "Time *", fixAppBtn: "Fix Appointment & Send Image", fixedAppTitle: "Fixed Appointments",
-        remTitle: "🔔 Important Reminders", asstTitle: "✨ BPM Assistant", askBtn: "Ask",
+        remTitle: "🔔 Important Reminders & Alerts", asstTitle: "✨ BPM Assistant", askBtn: "Ask",
         subjLbl: "Issue Subject *", probLbl: "Describe Problem *", sendTktBtn: "Send Ticket to App Admin",
         navHome: "Home", navSrv: "Services", navRem: "Reminders", navAsst: "BPM Assistant", navSup: "Support",
-        tileStaff: "Staff", tileOffers: "Offers", tileParlor: "Parlor Profile", tilePin: "PIN Income",
+        tileDues: "Dues", tileStaff: "Staff", tileOffers: "Offers", tileParlor: "Parlor Profile", tilePin: "PIN Income",
         tileClients: "Customers", tileAppoints: "Appointments", tileSync: "Cloud Sync", tileLogout: "Log Out"
       }
     };
 
-    const STORAGE_KEY = "bpm_state_glamour_v1", LOGGED_IN_FLAG_KEY = "bpm_session_authenticated_v1", REGISTERED_PARLOR_ID_KEY = "bpm_registered_parlor_id_v1";
+    const STORAGE_KEY = "bpm_state_glamour_v1", LOGGED_IN_FLAG_KEY = "bpm_session_authenticated_v1", REGISTERED_PARLOR_ID_KEY = "bpm_registered_parlor_id_v1", PENDING_SYNC_KEY = "bpm_pending_sync_v1";
     let currentLang = localStorage.getItem("bpm_lang") || "hi";
     let tileOrder = [...DEFAULT_TILE_ORDER], arrangeModeActive = false;
-    let dbRef = null, ticketsDbRef = null, isRemoteApplying = false, lastWrittenJson = "";
+    let dbRef = null, ticketsDbRef = null, isRemoteApplying = false, lastWrittenJson = "", hasPendingCloudSync = Boolean(localStorage.getItem(PENDING_SYNC_KEY));
     let incomeUnlocked = false, incomeSlotsExpanded = false;
     let isAppLoggedIn = Boolean(localStorage.getItem(LOGGED_IN_FLAG_KEY));
     let registeredParlorId = localStorage.getItem(REGISTERED_PARLOR_ID_KEY) || "";
     let verifiedParlorIdForStep2 = "", entrySubView = "choices", quickUnlockKeypadActive = false, enteredKeypadPin = "";
     let isAppAdminPortalOpen = false, isAppAdminUnlocked = false, appAdminAuthMethod = "", activeOfferForSend = null, offerSendQueue = [], offerQueueIndex = 0;
     let supportTapCount = 0, supportTapResetTimer = null, autoLockTimer = null, lastActivityTs = Date.now(), autoUpdateModalShownForVer = "", broadcastDismissedId = "";
-    let pendingPassKeyCardParlorId = "";
+    let pendingPassKeyCardParlorId = "", knownNotificationIds = new Set();
 
     const t = (k) => (I18N[currentLang] && I18N[currentLang][k]) || I18N.hi[k] || k;
     function applyLanguageToDom() {
@@ -947,6 +998,30 @@
       applyLanguageToDom();
       renderQuickTiles();
       showToast(currentLang === "en" ? "Language switched to English" : "भाषा हिंदी में बदल गई");
+    }
+
+    function playPaymentChimeSound(forceTest = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [880, 1174.66, 1567.98];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.34);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.36);
+        });
+        if (forceTest) showToast("🔔 पेमेंट रिंगटोन टेस्ट");
+      } catch (e) {}
     }
 
     function formatTimeTwelveHour(timeStr) {
@@ -1026,6 +1101,97 @@
       const el = document.getElementById("toast"); if (!el) return;
       el.textContent = msg; el.classList.add("show");
       clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => el.classList.remove("show"), durationMs);
+    }
+
+    function recordParlorIncomeNotification(p, amountPaid, customerName, detailText) {
+      const amt = Number(amountPaid || 0);
+      if (!p || amt <= 0) return;
+      const actorRole = String(p.activeUser?.role || "USER").toUpperCase();
+      const actorName = p.activeUser?.name || actorRole;
+      const today = getLocalDateStr();
+      const nowTs = Date.now();
+      const nowTime = formatTimeTwelveHour(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, "0")}`);
+      if (!Array.isArray(p.notifications)) p.notifications = [];
+      const ntfId = "ntf-" + nowTs + "-" + Math.floor(10 + Math.random() * 89);
+      knownNotificationIds.add(ntfId);
+      p.notifications.unshift({
+        id: ntfId,
+        type: "INCOME",
+        amount: amt,
+        title: `💰 ₹${amt} जमा — ${customerName}`,
+        sub: `${detailText} · ${actorName} (${actorRole}) · ${today} ${nowTime}`,
+        date: today,
+        createdAt: nowTs,
+        synced: false,
+        checked: false
+      });
+      if (p.notifications.length > 120) p.notifications = p.notifications.slice(0, 120);
+      playPaymentChimeSound(false);
+    }
+
+    function getTodayCollectedAmount(p = getCurrentParlor()) {
+      const today = getLocalDateStr();
+      let sum = 0;
+      for (const s of (p.services || [])) {
+        if (String(s.date || "") === today) sum += Number(s.paidAmount ?? 0) || 0;
+      }
+      for (const a of (p.appointments || [])) {
+        if (String(a.date || "") === today) sum += Number(a.paidAmount ?? 0) || 0;
+      }
+      return sum;
+    }
+
+    function exportParlorBackupJson() {
+      const p = getCurrentParlor();
+      const payload = {
+        app: "BPM",
+        version: CURRENT_APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        parlor: p
+      };
+      const safeCode = String(p.code || "PARLOR").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const fileName = `BPM_Backup_${safeCode}_${getLocalDateStr()}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 6000);
+      showToast(`${fileName} सेव/डाउनलोड हो गई`);
+    }
+
+    function triggerRestoreBackupPicker() {
+      const inp = document.getElementById("restoreBackupFileInput");
+      if (inp) { inp.value = ""; inp.click(); }
+    }
+
+    function handleRestoreBackupFile(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || "{}"));
+          const restoredParlorRaw = parsed?.parlor || (parsed?.parlors ? Object.values(parsed.parlors)[0] : null);
+          if (!restoredParlorRaw || !restoredParlorRaw.name) {
+            return showToast("अमान्य बैकअप फ़ाइल");
+          }
+          if (!confirm(`"${restoredParlorRaw.name}" का बैकअप डेटा रिस्टोर करें?`)) return;
+          const norm = normalizeParlor(restoredParlorRaw);
+          appState.parlors[norm.id] = norm;
+          setActiveParlorLocal(norm.id, true);
+          closeModal("parlorModal");
+          persistState(true);
+          renderAll();
+          showToast(`${norm.name} का डेटा रिस्टोर हो गया ✓`);
+        } catch (err) {
+          showToast("बैकअप फ़ाइल पढ़ने में त्रुटि");
+        }
+      };
+      reader.readAsText(file);
     }
 
     function resolveCustomerSavedPhone(p, customerName, fallbackPhone = "") {
@@ -1120,9 +1286,9 @@
             trialStartedAt: now, validUntil: now + TRIAL_DAYS * DAY_MS, planName: "30-Day Free Trial",
             referralCode: "BPM-PARL-1001", referralCount: 0, bonusDaysEarned: 0, starsEarned: 0, starsRedeemed: 0,
             referralLogs: [], monitoredReferrals: [], notifications: [], payments: [],
-            consumers: [{ id: "c1", name: "Anjali Verma", phone: "9826000001", note: "Facial", starsEarned: 2, starsRedeemed: 0 }],
-            services: [{ id: "s1", consumerName: "Anjali Verma", consumerPhone: "9826000001", name: "Gold Facial", grossAmount: 650, starDeduction: 0, starsRedeemedCount: 0, amount: 650, paidAmount: 650, dueAmount: 0, starsAwarded: 2, promiseDate: "", settled: true, reminderChecked: true, date: today }],
-            appointments: [], offers: [{ id: "o1", title: "Bridal & Party Glow", desc: "Complete skin & hair package" }],
+            consumers: [{ id: "c1", name: "Anjali Verma", phone: "9826000001", note: "Facial", starsEarned: 2, starsRedeemed: 0, createdAt: now, synced: true }],
+            services: [{ id: "s1", consumerName: "Anjali Verma", consumerPhone: "9826000001", name: "Gold Facial", grossAmount: 650, starDeduction: 0, starsRedeemedCount: 0, amount: 650, paidAmount: 650, dueAmount: 0, starsAwarded: 2, promiseDate: "", settled: true, reminderChecked: true, date: today, createdAt: now, synced: true }],
+            appointments: [], offers: [{ id: "o1", title: "Bridal & Party Glow", desc: "Complete skin & hair package", createdAt: now, synced: true }],
             staff: [{ id: "ADMIN01", name: "BPM Admin", role: "ADMIN", pin: "1234", permissions: { serviceBilling: true, offersSend: true, customerFeed: true, dueCollect: true, appointments: true } }],
             tickets: []
           }
@@ -1156,10 +1322,43 @@
       };
     }
 
+    function mergeLocalAndCloudRecords(localList, remoteList, dateField = "date") {
+      const map = new Map();
+      for (const item of (Array.isArray(localList) ? localList : [])) {
+        if (item?.id) map.set(item.id, { ...item });
+      }
+      for (const rItem of (Array.isArray(remoteList) ? remoteList : [])) {
+        if (!rItem?.id) continue;
+        const prev = map.get(rItem.id);
+        if (!prev || prev.synced !== false) {
+          map.set(rItem.id, { ...prev, ...rItem, synced: true });
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0) || String(b[dateField] || "").localeCompare(String(a[dateField] || "")));
+    }
+
     function normalizeState(raw) {
       const fb = createDefaultState(); if (!raw?.parlors) return fb;
       const parlors = {};
-      for (const [k, v] of Object.entries(raw.parlors)) if (v) parlors[k] = normalizeParlor(v);
+      for (const [k, v] of Object.entries(raw.parlors)) {
+        if (!v) continue;
+        const curLocal = (typeof appState !== "undefined" && appState?.parlors?.[k]) ? appState.parlors[k] : (fb.parlors[k] || {});
+        const mergedValidUntil = Math.max(Number(curLocal.validUntil) || 0, Number(v.validUntil) || 0) || (Date.now() + TRIAL_DAYS * DAY_MS);
+        const remoteNewerPlan = (Number(v.validUntil) || 0) >= (Number(curLocal.validUntil) || 0);
+        parlors[k] = normalizeParlor({
+          ...curLocal,
+          ...v,
+          validUntil: mergedValidUntil,
+          planName: remoteNewerPlan ? (v.planName || curLocal.planName) : (curLocal.planName || v.planName),
+          starsRedeemed: Math.max(Number(curLocal.starsRedeemed || 0), Number(v.starsRedeemed || 0)),
+          payments: mergeLocalAndCloudRecords(curLocal.payments, v.payments, "date"),
+          consumers: mergeLocalAndCloudRecords(curLocal.consumers, v.consumers),
+          services: mergeLocalAndCloudRecords(curLocal.services, v.services),
+          appointments: mergeLocalAndCloudRecords(curLocal.appointments, v.appointments),
+          offers: mergeLocalAndCloudRecords(curLocal.offers, v.offers),
+          notifications: mergeLocalAndCloudRecords(curLocal.notifications, v.notifications)
+        });
+      }
       const keys = Object.keys(parlors); if (!keys.length) return fb;
       return {
         appMeta: { latestVersion: String(raw.appMeta?.latestVersion || CURRENT_APP_VERSION), apkUrl: String(raw.appMeta?.apkUrl || APK_DIRECT_URL), updateNotes: String(raw.appMeta?.updateNotes || "Update") },
@@ -1170,7 +1369,69 @@
       };
     }
 
+    function getItemTimestampMs(item) {
+      if (Number(item?.createdAt) > 0) return Number(item.createdAt);
+      const d = String(item?.date || "").trim();
+      if (d.length === 10) {
+        const parsed = new Date(d + "T00:00:00").getTime();
+        if (!isNaN(parsed)) return parsed;
+      }
+      const idDigits = Number(String(item?.id || "").replace(/\D/g, ""));
+      return idDigits > 1600000000000 ? idDigits : Date.now();
+    }
+
+    function filterCloudRetentionItems(list, maxKeep) {
+      const now = Date.now();
+      return (Array.isArray(list) ? list : [])
+        .filter((it) => {
+          if (!it) return false;
+          if (it.synced !== true) return true;
+          return (now - getItemTimestampMs(it)) <= CLOUD_RETENTION_MS;
+        })
+        .slice(0, maxKeep)
+        .map((it) => ({ ...it, synced: true }));
+    }
+
+    function markAllLocalItemsSynced(stateObj) {
+      for (const p of Object.values(stateObj.parlors || {})) {
+        if (!p) continue;
+        ["consumers", "services", "appointments", "offers", "notifications"].forEach((arrKey) => {
+          if (Array.isArray(p[arrKey])) p[arrKey].forEach((it) => { if (it) it.synced = true; });
+        });
+      }
+    }
+
+    function buildLightweightCloudPayload(stateObj) {
+      const parlorsLite = {};
+      for (const [k, p] of Object.entries(stateObj.parlors || {})) {
+        if (!p) continue;
+        parlorsLite[k] = {
+          id: p.id, code: p.code, name: p.name, city: p.city, mobile: p.mobile,
+          appPin: p.appPin, parlorPassword: p.parlorPassword, passKey: p.passKey,
+          activeUser: p.activeUser, trialStartedAt: p.trialStartedAt, validUntil: p.validUntil,
+          planName: p.planName, referralCode: p.referralCode, referralCount: p.referralCount,
+          bonusDaysEarned: p.bonusDaysEarned, starsEarned: p.starsEarned, starsRedeemed: p.starsRedeemed,
+          payments: Array.isArray(p.payments) ? p.payments.slice(-25) : [],
+          staff: p.staff || [],
+          tickets: Array.isArray(p.tickets) ? p.tickets.slice(-25) : [],
+          consumers: Array.isArray(p.consumers) ? p.consumers.slice(0, 200).map((c) => ({ ...c, synced: true })) : [],
+          services: filterCloudRetentionItems(p.services, 120),
+          appointments: filterCloudRetentionItems(p.appointments, 100),
+          offers: filterCloudRetentionItems(p.offers, 40),
+          notifications: filterCloudRetentionItems(p.notifications, 40)
+        };
+      }
+      return {
+        appMeta: stateObj.appMeta,
+        broadcast: stateObj.broadcast,
+        appAdmin: stateObj.appAdmin,
+        activeParlorId: stateObj.activeParlorId,
+        parlors: parlorsLite
+      };
+    }
+
     let appState = (() => { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return normalizeState(JSON.parse(r)); } catch (e) {} return createDefaultState(); })();
+    Object.values(appState.parlors || {}).forEach((p) => (p.notifications || []).forEach((n) => { if (n?.id) knownNotificationIds.add(n.id); }));
     const getCurrentParlor = () => (registeredParlorId && appState.parlors[registeredParlorId]) ? appState.parlors[registeredParlorId] : (appState.parlors[appState.activeParlorId] || Object.values(appState.parlors)[0]);
     const isPrimaryParlorAdmin = (p = getCurrentParlor()) => String(p?.activeUser?.role || "ADMIN").toUpperCase() === "ADMIN" || isAppAdminUnlocked;
     const getAvailableStars = (p) => Math.max(0, Number(p.starsEarned || 0) - Number(p.starsRedeemed || 0));
@@ -1196,19 +1457,48 @@
     };
 
     function persistState(pushRemote = true) {
-      appState = normalizeState(appState); const json = JSON.stringify(appState);
-      try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+      appState = normalizeState(appState);
+      const localJson = JSON.stringify(appState);
+      try { localStorage.setItem(STORAGE_KEY, localJson); } catch (e) {}
       renderAll();
-      if (pushRemote && !isRemoteApplying && dbRef && json !== lastWrittenJson) {
-        lastWrittenJson = json; setSyncStatus("syncing", "Syncing...");
-        dbRef.set(appState).then(() => setSyncStatus("online", "Cloud Synced ✓")).catch(() => setSyncStatus("offline", "Local Saved"));
+      if (pushRemote && !isRemoteApplying) {
+        hasPendingCloudSync = true;
+        try { localStorage.setItem(PENDING_SYNC_KEY, "1"); } catch (e) {}
+        if (!dbRef || navigator.onLine === false) {
+          setSyncStatus("offline", "Pending Sync ⏳");
+          return;
+        }
+        const cloudPayload = buildLightweightCloudPayload(appState);
+        const cloudJson = JSON.stringify(cloudPayload);
+        if (cloudJson !== lastWrittenJson || hasPendingCloudSync) {
+          lastWrittenJson = cloudJson; setSyncStatus("syncing", "Auto Syncing...");
+          dbRef.set(cloudPayload).then(() => {
+            markAllLocalItemsSynced(appState);
+            hasPendingCloudSync = false;
+            try {
+              localStorage.removeItem(PENDING_SYNC_KEY);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            setSyncStatus("online", "Auto Synced ✓");
+          }).catch(() => {
+            lastWrittenJson = "";
+            setSyncStatus("offline", "Pending Sync ⏳");
+          });
+        }
+      }
+    }
+
+    function flushPendingAutoSync() {
+      if (hasPendingCloudSync && navigator.onLine !== false && dbRef) {
+        lastWrittenJson = "";
+        persistState(true);
       }
     }
 
     function setSyncStatus(mode, text) {
       ["syncBadge", "gateSyncBadge"].forEach((id) => { const el = document.getElementById(id); if (el) { el.className = "sync-pill " + (mode !== "online" ? mode : ""); el.textContent = text; } });
     }
-    function manualCloudSync() { lastWrittenJson = ""; persistState(true); showToast("Cloud Synced"); }
+    function manualCloudSync() { lastWrittenJson = ""; persistState(true); showToast("Auto Sync Triggered"); }
 
     function resetInactivityAutoLock() {
       lastActivityTs = Date.now(); clearTimeout(autoLockTimer);
@@ -1274,6 +1564,7 @@
       document.getElementById("appAuthGate")?.classList.toggle("hidden", isAppLoggedIn);
       document.getElementById("mainAppShell")?.classList.toggle("hidden", !isAppLoggedIn);
       if (isAppLoggedIn) return;
+      document.getElementById("planExpiredLockOverlay")?.classList.add("hidden");
       const p = getCurrentParlor(), showPad = Boolean(quickUnlockKeypadActive && registeredParlorId && p);
       document.getElementById("quickPinKeypadView")?.classList.toggle("hidden", !showPad);
       document.getElementById("fullRegisterLoginView")?.classList.toggle("hidden", showPad);
@@ -1295,7 +1586,7 @@
         return showToast("Parlor ID/PIN (4+) और Admin ID/PIN (4+) दोनों भरें"), null;
       }
       if (Object.values(appState.parlors).some((x) => String(x.code).toUpperCase() === parlorCode)) {
-        return showToast("यह Parlor ID पहले से मौजूद है, दूसरी ID डालें"), null;
+        return showToast("ID Not Available"), null;
       }
       const autoPassKey = generateAutoPassKey(name);
       const now = Date.now(), newId = "parlor-" + now.toString(36);
@@ -1728,8 +2019,10 @@
       if (dueAmount > 0 && !promDate) return showToast("Select Promise Date");
       if (cust && b.starsToRedeem > 0) cust.starsRedeemed = Number(cust.starsRedeemed || 0) + b.starsToRedeem;
       if (cust && starsAwarded > 0) cust.starsEarned = Number(cust.starsEarned || 0) + starsAwarded;
-      const obj = { id: "s-" + Date.now(), consumerName: cname, consumerPhone: cphone, name, grossAmount: b.grossAmt, starDeduction: b.starDeduction, starsRedeemedCount: b.starsToRedeem, amount: b.netPayable, paidAmount: paidAmt, dueAmount, starsAwarded, promiseDate: dueAmount > 0 ? promDate : "", settled: dueAmount === 0, reminderChecked: false, date: getLocalDateStr() };
+      const nowTs = Date.now();
+      const obj = { id: "s-" + nowTs, consumerName: cname, consumerPhone: cphone, name, grossAmount: b.grossAmt, starDeduction: b.starDeduction, starsRedeemedCount: b.starsToRedeem, amount: b.netPayable, paidAmount: paidAmt, dueAmount, starsAwarded, promiseDate: dueAmount > 0 ? promDate : "", settled: dueAmount === 0, reminderChecked: false, date: getLocalDateStr(), createdAt: nowTs, synced: false };
       p.services.unshift(obj);
+      if (paidAmt > 0) recordParlorIncomeNotification(p, paidAmt, cname, `सर्विस: ${name}`);
       ["srvName", "srvAmount", "srvPaidNow", "srvPromiseDate"].forEach((k) => { document.getElementById(k).value = ""; });
       persistState(true);
       if (document.getElementById("srvAutoSendPdfCheck")?.checked) sendReceiptPdfToCustomerWhatsApp(obj.id);
@@ -1737,15 +2030,98 @@
 
     function markServiceSettled(id) {
       if (!hasPermission("dueCollect")) return showToast("No Permission");
-      const s = (getCurrentParlor().services || []).find((x) => x.id === id);
-      if (s) { s.paidAmount = s.amount; s.dueAmount = 0; s.settled = true; s.reminderChecked = true; persistState(true); showToast("Due Settled"); }
+      const p = getCurrentParlor(), s = (p.services || []).find((x) => x.id === id);
+      if (s) {
+        const added = Math.max(0, Number(s.dueAmount) || 0);
+        s.paidAmount = s.amount; s.dueAmount = 0; s.settled = true; s.reminderChecked = true; s.synced = false;
+        if (added > 0) recordParlorIncomeNotification(p, added, s.consumerName, `बकाया जमा: ${s.name}`);
+        persistState(true); renderAllDuesModal(); showToast("Due Settled");
+      }
+    }
+
+    function getAllDueRecords(p = getCurrentParlor()) {
+      const list = [];
+      for (const s of (p.services || [])) {
+        if (!s.settled && Number(s.dueAmount) > 0) {
+          list.push({
+            id: s.id,
+            customerName: s.consumerName,
+            phone: resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone),
+            title: s.name,
+            dueAmount: Number(s.dueAmount),
+            promiseDate: s.promiseDate || "-",
+            sourceType: "SERVICE"
+          });
+        }
+      }
+      for (const a of (p.appointments || [])) {
+        if (!a.settled && Number(a.dueAmount) > 0) {
+          list.push({
+            id: a.id,
+            customerName: a.clientName,
+            phone: resolveCustomerSavedPhone(p, a.clientName, a.phone),
+            title: `Appointment: ${a.serviceType}`,
+            dueAmount: Number(a.dueAmount),
+            promiseDate: a.promiseDate || a.date || "-",
+            sourceType: "APPOINTMENT"
+          });
+        }
+      }
+      return list.sort((x, y) => String(x.promiseDate || "9999-99-99").localeCompare(String(y.promiseDate || "9999-99-99")));
+    }
+
+    function markDueSettledBySource(sourceType, id) {
+      if (!hasPermission("dueCollect")) return showToast("No Permission");
+      const p = getCurrentParlor();
+      if (sourceType === "APPOINTMENT") {
+        const a = (p.appointments || []).find((x) => x.id === id);
+        if (a) {
+          const added = Math.max(0, Number(a.dueAmount) || 0);
+          a.paidAmount = a.amount; a.dueAmount = 0; a.settled = true; a.reminderChecked = true; a.synced = false;
+          if (added > 0) recordParlorIncomeNotification(p, added, a.clientName, `अपॉइंटमेंट बकाया जमा: ${a.serviceType}`);
+          persistState(true); renderAllDuesModal(); showToast("Appointment Due Settled");
+        }
+      } else {
+        markServiceSettled(id);
+      }
+    }
+
+    function renderAllDuesModal() {
+      const p = getCurrentParlor();
+      const dues = getAllDueRecords(p);
+      const totalDue = dues.reduce((sum, item) => sum + Number(item.dueAmount || 0), 0);
+      const hdr = document.getElementById("allDuesSummaryHeader");
+      const box = document.getElementById("allDuesModalList");
+      if (hdr) {
+        hdr.innerHTML = `<div class="item-title">कुल बकाया उधारी: <span style="color:var(--bad);">₹${Math.round(totalDue).toLocaleString("en-IN")}</span></div><div class="item-sub">कुल बकाया एंट्री: ${dues.length}</div>`;
+      }
+      if (box) {
+        box.innerHTML = dues.length ? dues.map((d) => `
+          <div class="list-item">
+            <div style="flex:1;min-width:200px;">
+              <div class="item-title">${escapeHtml(d.customerName)} — <span style="color:var(--bad);">Due ₹${d.dueAmount}</span></div>
+              <div class="item-sub">${escapeHtml(d.title)} · 📅 प्रॉमिस डेट: <strong>${escapeHtml(d.promiseDate)}</strong>${d.phone ? ` · 📞 ${escapeHtml(d.phone)}` : ""}</div>
+            </div>
+            <div class="row-btns">
+              ${d.sourceType === "SERVICE" ? `<button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${d.id}')">Image</button>` : `<button class="btn btn-soft btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${d.id}')">Image</button>`}
+              <button class="btn btn-whatsapp btn-xs" onclick="markDueSettledBySource('${d.sourceType}','${d.id}')">Paid</button>
+            </div>
+          </div>
+        `).join("") : `<div class="item-sub">अब तक कोई बकाया उधारी नहीं है।</div>`;
+      }
+    }
+
+    function openAllDuesModal() {
+      renderAllDuesModal();
+      document.getElementById("allDuesModal")?.classList.add("open");
     }
 
     function saveConsumerEntry() {
       const p = getCurrentParlor(), editId = document.getElementById("editingConsumerId").value, name = document.getElementById("conName").value.trim(), phone = normalizeTenDigitPhone(document.getElementById("conPhone").value), note = document.getElementById("conNote").value.trim();
       if (!name || !phone) return showToast("Enter name & mobile");
-      if (editId) { const idx = p.consumers.findIndex((c) => c.id === editId); if (idx !== -1) p.consumers[idx] = { ...p.consumers[idx], name, phone, note }; cancelConsumerEdit(); }
-      else { p.consumers.unshift({ id: "c-" + Date.now(), name, phone, note, starsEarned: 0, starsRedeemed: 0 }); ["conName", "conPhone", "conNote"].forEach((k) => { document.getElementById(k).value = ""; }); }
+      const nowTs = Date.now();
+      if (editId) { const idx = p.consumers.findIndex((c) => c.id === editId); if (idx !== -1) p.consumers[idx] = { ...p.consumers[idx], name, phone, note, synced: false }; cancelConsumerEdit(); }
+      else { p.consumers.unshift({ id: "c-" + nowTs, name, phone, note, starsEarned: 0, starsRedeemed: 0, createdAt: nowTs, synced: false }); ["conName", "conPhone", "conNote"].forEach((k) => { document.getElementById(k).value = ""; }); }
       persistState(true); showToast("Customer Saved");
     }
     function startEditConsumer(id) {
@@ -1861,8 +2237,10 @@
       let paidAmt = mode === "PAID" ? totalAmt : (mode === "LATER" ? 0 : Math.min(totalAmt, Math.max(0, Number(document.getElementById("appPaidNow")?.value) || 0)));
       const dueAmt = Math.max(0, totalAmt - paidAmt);
       const promDate = dueAmt > 0 ? date : "";
-      const obj = { id: "a-" + Date.now(), clientName: name, phone, serviceType: srv, date, time, amount: totalAmt, paidAmount: paidAmt, dueAmount: dueAmt, promiseDate: promDate, settled: dueAmt === 0, reminderChecked: false, serviceCompleted: false };
+      const nowTs = Date.now();
+      const obj = { id: "a-" + nowTs, clientName: name, phone, serviceType: srv, date, time, amount: totalAmt, paidAmount: paidAmt, dueAmount: dueAmt, promiseDate: promDate, settled: dueAmt === 0, reminderChecked: false, serviceCompleted: false, createdAt: nowTs, synced: false };
       p.appointments.unshift(obj);
+      if (paidAmt > 0) recordParlorIncomeNotification(p, paidAmt, name, `अपॉइंटमेंट जमा: ${srv} (${date})`);
       ["appServiceType", "appDate", "appTime", "appAmount", "appPaidNow"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
       updateAppointmentBillPreview();
       persistState(true);
@@ -1871,20 +2249,52 @@
     }
     function markAppointmentCompleted(id) {
       const a = (getCurrentParlor().appointments || []).find((x) => x.id === id);
-      if (a) { a.serviceCompleted = !a.serviceCompleted; a.reminderChecked = true; persistState(true); showToast(a.serviceCompleted ? "अपॉइंटमेंट पूर्ण मार्क हो गया" : "अपॉइंटमेंट पुनः सक्रिय"); }
+      if (a) { a.serviceCompleted = !a.serviceCompleted; a.reminderChecked = true; a.synced = false; persistState(true); showToast(a.serviceCompleted ? "अपॉइंटमेंट पूर्ण मार्क हो गया" : "अपॉइंटमेंट पुनः सक्रिय"); }
     }
 
     function getDateTriggeredReminders() {
       const p = getCurrentParlor(), today = getLocalDateStr(), out = [];
-      for (const s of p.services) if (!s.settled && Number(s.dueAmount) > 0 && s.promiseDate && s.promiseDate <= today) out.push({ type: "DUE", id: s.id, title: `${s.consumerName} — Due ₹${s.dueAmount}`, sub: `${s.name} · ${s.promiseDate}`, phone: s.consumerPhone, checked: Boolean(s.reminderChecked) });
-      for (const a of p.appointments) if (!a.serviceCompleted && a.date && (new Date(a.date) - new Date(today)) / DAY_MS <= APPOINTMENT_ADVANCE_REMINDER_DAYS) out.push({ type: "APP", id: a.id, title: `${a.clientName} — ${a.serviceType}`, sub: `${a.date} ${formatTimeTwelveHour(a.time)}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
+      const todayMidnight = new Date(today + "T00:00:00").getTime();
+      for (const n of (p.notifications || [])) {
+        if (!n) continue;
+        out.push({ type: "INC", id: n.id, title: n.title, sub: n.sub, phone: "", checked: Boolean(n.checked) });
+      }
+      for (const s of p.services) {
+        if (!s.settled && Number(s.dueAmount) > 0 && s.promiseDate && s.promiseDate <= today) {
+          out.push({ type: "DUE", id: s.id, title: `${s.consumerName} — बकाया ₹${s.dueAmount}`, sub: `${s.name} · प्रॉमिस डेट: ${s.promiseDate}`, phone: s.consumerPhone, checked: Boolean(s.reminderChecked) });
+        }
+      }
+      for (const a of p.appointments) {
+        if (!a.settled && Number(a.dueAmount) > 0 && (a.promiseDate || a.date) && (a.promiseDate || a.date) <= today) {
+          out.push({ type: "APP_DUE", id: a.id, title: `${a.clientName} — बकाया ₹${a.dueAmount}`, sub: `अपॉइंटमेंट: ${a.serviceType} · प्रॉमिस डेट: ${a.promiseDate || a.date}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
+        }
+        if (!a.serviceCompleted && a.date) {
+          const appMidnight = new Date(String(a.date).slice(0, 10) + "T00:00:00").getTime();
+          if (!isNaN(appMidnight)) {
+            const daysUntilApp = Math.round((appMidnight - todayMidnight) / DAY_MS);
+            if (daysUntilApp <= APPOINTMENT_ADVANCE_REMINDER_DAYS) {
+              out.push({ type: "APP", id: a.id, title: `${a.clientName} — ${a.serviceType}`, sub: `${a.date} ${formatTimeTwelveHour(a.time)}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
+            }
+          }
+        }
+      }
       return out;
     }
     function toggleReminderChecked(type, id) {
-      const p = getCurrentParlor(), it = type === "DUE" ? p.services.find((x) => x.id === id) : p.appointments.find((x) => x.id === id);
-      if (it) { it.reminderChecked = !it.reminderChecked; persistState(true); }
+      const p = getCurrentParlor();
+      if (type === "INC") {
+        const n = (p.notifications || []).find((x) => x.id === id);
+        if (n) { n.checked = !n.checked; n.synced = false; persistState(true); }
+        return;
+      }
+      const it = type === "DUE" ? p.services.find((x) => x.id === id) : p.appointments.find((x) => x.id === id);
+      if (it) { it.reminderChecked = !it.reminderChecked; it.synced = false; persistState(true); }
     }
     function renderRemindersAndBlink() {
+      const p = getCurrentParlor();
+      const todayAmt = getTodayCollectedAmount(p);
+      const incBanner = document.getElementById("todayCollectedBannerText");
+      if (incBanner) incBanner.textContent = `💰 आज की जमा राशि (Today's Collection): ₹${Math.round(todayAmt).toLocaleString("en-IN")}`;
       const list = getDateTriggeredReminders(), unchecked = list.filter((r) => !r.checked).length;
       document.getElementById("remBlinkDot")?.classList.toggle("hidden", unchecked <= 0);
       const b = document.getElementById("pendingRemBadge"); if (b) b.textContent = `${unchecked} Pending`;
@@ -1927,7 +2337,8 @@
       const targetCust = selCustId ? getCustomerById(p, selCustId) : (p.consumers?.[0] || null);
       const targetPhone = normalizeTenDigitPhone(targetCust?.phone || p.mobile);
       if (!title) return showToast("Enter offer title");
-      const obj = { id: "o-" + Date.now(), title, desc, targetCustomerName: targetCust?.name || "", targetPhone };
+      const nowTs = Date.now();
+      const obj = { id: "o-" + nowTs, title, desc, targetCustomerName: targetCust?.name || "", targetPhone, createdAt: nowTs, synced: false };
       p.offers.unshift(obj);
       document.getElementById("offTitle").value = ""; document.getElementById("offDesc").value = ""; persistState(true);
       shareOfferPdfViaWhatsApp(obj, targetPhone);
@@ -2037,20 +2448,21 @@
     function selectPlanAndPay(k) { document.getElementById("planSelect").value = k; updatePlanSummary(); startRazorpayCheckout(); }
     function updatePlanSummary() {
       const plan = PLANS[document.getElementById("planSelect").value] || PLANS.yearly, p = getCurrentParlor(), bonus = getAvailableStars(p) * DAYS_PER_STAR;
-      document.getElementById("planSummaryBox").innerHTML = `<div class="item-title">${plan.label} — ₹${plan.price} (${plan.days + bonus} Days)</div><div class="item-sub">Valid till: ${formatDateShort(p.validUntil)}</div>`;
+      document.getElementById("planSummaryBox").innerHTML = `<div class="item-title">${plan.label} — ₹${plan.price} (${plan.days + bonus} Days)</div><div class="item-sub">Parlor ID: ${escapeHtml(p.code)} · Valid till: ${formatDateShort(p.validUntil)}</div>`;
     }
     function startRazorpayCheckout() {
       const plan = PLANS[document.getElementById("planSelect").value] || PLANS.yearly, p = getCurrentParlor();
       if (typeof Razorpay === "undefined") return showToast("Razorpay not loaded");
       new Razorpay({
-        key: RAZORPAY_KEY_ID, amount: plan.price * 100, currency: "INR", name: "Beauty Parlour Management", description: `${plan.label} - ${p.name}`,
+        key: RAZORPAY_KEY_ID, amount: plan.price * 100, currency: "INR", name: "Beauty Parlour Management", description: `${plan.label} - ${p.name} (${p.code})`,
         prefill: { name: p.activeUser.name, contact: document.getElementById("payerPhoneInput").value.trim() },
         theme: { color: "#c2185b" },
         handler: (res) => {
           const cur = getCurrentParlor(), now = Date.now(), stars = getAvailableStars(cur), tot = plan.days + stars * DAYS_PER_STAR;
           cur.validUntil = Math.max(now, Number(cur.validUntil) || now) + tot * DAY_MS; cur.planName = plan.label; cur.starsRedeemed += stars;
-          cur.payments.unshift({ paymentId: res.razorpay_payment_id || ("pay_" + now), planLabel: plan.label, amount: plan.price, date: getLocalDateStr() });
-          persistState(true); closeModal("plansModal"); showToast(`Payment Successful! +${tot} Days`);
+          cur.payments.unshift({ id: "pay-" + now, paymentId: res.razorpay_payment_id || ("pay_" + now), planLabel: plan.label, parlorCode: cur.code, amount: plan.price, date: getLocalDateStr(), createdAt: now, synced: false });
+          lastWrittenJson = "";
+          persistState(true); closeModal("plansModal"); showToast(`${cur.code} Plan Active! +${tot} Days`);
         }
       }).open();
     }
@@ -2103,8 +2515,8 @@
       const inp = document.getElementById("assistantInput"), q = inp.value.trim(); if (!q) return;
       inp.value = ""; const box = document.getElementById("assistantChatBox"), p = getCurrentParlor();
       box.innerHTML += `<div class="msg-bubble msg-user">${escapeHtml(q)}</div>`;
-      const d = p.services.filter((s) => !s.settled && Number(s.dueAmount) > 0);
-      const ans = q.includes("बाकी") || q.toLowerCase().includes("due") ? (d.length ? d.map((x) => `${x.consumerName}: ₹${x.dueAmount}`).join("\n") : "No due payments.") : `${p.name} · Customers: ${p.consumers.length} · Services: ${p.services.length}`;
+      const d = getAllDueRecords(p);
+      const ans = q.includes("बाकी") || q.includes("उधारी") || q.toLowerCase().includes("due") ? (d.length ? d.map((x) => `${x.customerName}: ₹${x.dueAmount} (Date: ${x.promiseDate})`).join("\n") : "No due payments.") : `${p.name} (${p.code}) · Today Collected: ₹${getTodayCollectedAmount(p)} · Customers: ${p.consumers.length} · Services: ${p.services.length}`;
       box.innerHTML += `<div class="msg-bubble msg-bot">${escapeHtml(ans)}</div>`; box.scrollTop = box.scrollHeight;
     }
     function startVoiceAssistant() {
@@ -2177,7 +2589,7 @@
       const newPassKey = document.getElementById("adminEditParlorPassKeyInput").value.trim().toUpperCase();
       if (newCode.length < 2) return showToast("वैध Parlor ID डालें");
       if (Object.values(appState.parlors).some((x) => x.id !== parlorId && String(x.code).toUpperCase() === newCode)) {
-        return showToast("यह Parlor ID किसी अन्य पार्लर में पहले से है");
+        return showToast("ID Not Available");
       }
       if (!newPassKey || newPassKey.length < 4) return showToast("वैध Pass Key डालें (जैसे AASTHA@4829)");
       p.code = newCode;
@@ -2313,12 +2725,13 @@
         incomeSlotsExpanded = false;
         renderIncome();
       }
-      const map = { staff: () => openSectionTab("staff"), offers: () => openSectionTab("offers"), parlor: openParlorModal, pin: togglePinIncomeSlots, clients: () => openSectionTab("consumers"), appoints: () => openSectionTab("appointments"), sync: manualCloudSync, logout: logoutCurrentSession };
+      const map = { dues: openAllDuesModal, staff: () => openSectionTab("staff"), offers: () => openSectionTab("offers"), parlor: openParlorModal, pin: togglePinIncomeSlots, clients: () => openSectionTab("consumers"), appoints: () => openSectionTab("appointments"), sync: manualCloudSync, logout: logoutCurrentSession };
       map[k]?.();
     }
     function renderQuickTiles() {
       const p = getCurrentParlor(), isAdm = isPrimaryParlorAdmin(p);
       const meta = {
+        dues: { ico: "⏰", lbl: t("tileDues"), hi: true, show: true },
         staff: { ico: "👩‍💼", lbl: t("tileStaff"), hi: true, show: true }, offers: { ico: "🎁", lbl: t("tileOffers"), hi: true, show: true },
         parlor: { ico: "🔑", lbl: t("tileParlor"), show: true }, pin: { ico: "🔒", lbl: t("tilePin"), show: isAdm },
         clients: { ico: "👩", lbl: t("tileClients"), show: true }, appoints: { ico: "📅", lbl: t("tileAppoints"), show: true },
@@ -2331,6 +2744,14 @@
     function renderAll() {
       applyLanguageToDom();
       const p = getCurrentParlor(), days = getRemainingDays(p), isAdm = isPrimaryParlorAdmin(p);
+
+      const lockOverlay = document.getElementById("planExpiredLockOverlay");
+      const showPlanLock = Boolean(isAppLoggedIn && !isAppAdminUnlocked && days <= 0);
+      lockOverlay?.classList.toggle("hidden", !showPlanLock);
+      if (showPlanLock) {
+        const dTxt = document.getElementById("planLockDetailText");
+        if (dTxt) dTxt.textContent = `${p.name} (${p.code}) का प्लान/ट्रायल (${p.planName || "Trial"}) समाप्त हो गया है। आपका पुराना डेटा सुरक्षित है—जारी रखने के लिए प्लान लें।`;
+      }
 
       const pkCardParlor = pendingPassKeyCardParlorId ? appState.parlors[pendingPassKeyCardParlorId] : null;
       document.getElementById("newParlorPassKeyCard")?.classList.toggle("hidden", !pkCardParlor);
@@ -2394,9 +2815,10 @@
       document.getElementById("homeCustomersCountBadge").textContent = String(p.consumers.length);
       document.getElementById("homeCustomersList").innerHTML = p.consumers.map(clientCard).join("") || `<div class="item-sub">No customers.</div>`;
 
-      const dues = p.services.filter((s) => !s.settled && Number(s.dueAmount) > 0);
+      const dues = getAllDueRecords(p);
       document.getElementById("dueCountBadge").textContent = String(dues.length);
-      document.getElementById("duePaymentsList").innerHTML = dues.length ? dues.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.consumerName)} — Due ₹${s.dueAmount}</div><div class="item-sub">${escapeHtml(s.name)} · ${escapeHtml(s.promiseDate)}</div></div><div class="row-btns"><button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Image</button><button class="btn btn-whatsapp btn-xs" onclick="markServiceSettled('${s.id}')">Paid</button></div></div>`).join("") : `<div class="item-sub">No due payments.</div>`;
+      document.getElementById("duePaymentsList").innerHTML = dues.length ? dues.map((d) => `<div class="list-item"><div><div class="item-title">${escapeHtml(d.customerName)} — Due ₹${d.dueAmount}</div><div class="item-sub">${escapeHtml(d.title)} · प्रॉमिस डेट: <strong>${escapeHtml(d.promiseDate)}</strong></div></div><div class="row-btns">${d.sourceType === "SERVICE" ? `<button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${d.id}')">Image</button>` : `<button class="btn btn-soft btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${d.id}')">Image</button>`}<button class="btn btn-whatsapp btn-xs" onclick="markDueSettledBySource('${d.sourceType}','${d.id}')">Paid</button></div></div>`).join("") : `<div class="item-sub">No due payments.</div>`;
+      if (document.getElementById("allDuesModal")?.classList.contains("open")) renderAllDuesModal();
 
       document.getElementById("homeServicesCountBadge").textContent = String(p.services.length);
       document.getElementById("servicesList").innerHTML = p.services.length ? p.services.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${escapeHtml(s.consumerName)} (${escapeHtml(resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone) || "-")}) · ${escapeHtml(s.date)}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Send Image on WhatsApp</button></div>`).join("") : `<div class="item-sub">No services saved.</div>`;
@@ -2454,8 +2876,28 @@
         ticketsDbRef = db.ref("bpm_support_tickets");
         dbRef.on("value", (snap) => {
           const val = snap.val();
-          if (val) { isRemoteApplying = true; appState = normalizeState(val); lastWrittenJson = JSON.stringify(appState); localStorage.setItem(STORAGE_KEY, lastWrittenJson); renderAll(); isRemoteApplying = false; }
-          setSyncStatus("online", "Cloud Synced ✓");
+          if (val) {
+            isRemoteApplying = true;
+            appState = normalizeState(val);
+            const cur = getCurrentParlor();
+            let gotNewIncomeAlert = false;
+            for (const n of (cur?.notifications || [])) {
+              if (n?.id && !knownNotificationIds.has(n.id)) {
+                knownNotificationIds.add(n.id);
+                if (!n.checked && n.type === "INCOME") gotNewIncomeAlert = true;
+              }
+            }
+            if (gotNewIncomeAlert && isAppLoggedIn && isPrimaryParlorAdmin(cur)) {
+              playPaymentChimeSound(false);
+              showToast("💰 नया पेमेंट जमा अलर्ट प्राप्त हुआ!");
+            }
+            lastWrittenJson = JSON.stringify(buildLightweightCloudPayload(appState));
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+            renderAll();
+            isRemoteApplying = false;
+            if (hasPendingCloudSync) flushPendingAutoSync();
+          }
+          setSyncStatus("online", hasPendingCloudSync ? "Pending Sync ⏳" : "Auto Synced ✓");
         }, () => setSyncStatus("offline", "Local Mode"));
       } catch (e) { setSyncStatus("offline", "Local Mode"); }
     }
@@ -2463,6 +2905,8 @@
     showDailyMotivationCardIfDue();
     renderAll();
     ["pointerdown", "touchstart", "click", "keydown", "scroll"].forEach((ev) => window.addEventListener(ev, resetInactivityAutoLock, { passive: true }));
+    window.addEventListener("online", flushPendingAutoSync);
+    setInterval(flushPendingAutoSync, 15000);
     resetInactivityAutoLock();
     initFirebaseLiveSync();
   </script>
