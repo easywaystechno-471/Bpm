@@ -1054,7 +1054,7 @@
         `Admin ID    : ${admin.id || "ADMIN01"}`,
         `Admin PIN   : ${admin.pin || p.appPin}`,
         `Pass Key    : ${p.passKey}`,
-        `Saved Date  : ${getLocalDateStr()}`
+        `Saved Date  : ${formatDateDMY(getLocalDateStr())}`
       ].join("\n");
     }
 
@@ -1083,12 +1083,23 @@
     const dismissPassKeyCard = () => { pendingPassKeyCardParlorId = ""; document.getElementById("newParlorPassKeyCard")?.classList.add("hidden"); };
 
     const getLocalDateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const formatDateDMY = (val) => {
+      const raw = String(val || "").trim();
+      if (!raw || raw === "-") return "-";
+      const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return raw;
+    };
     const normalizeTenDigitPhone = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : d; };
     const sanitizeWhatsAppPhone = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length === 10 ? "91" + d : (d.length > 10 ? d : ""); };
     const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const generateReferralCode = (name = "BPM") => `BPM-${(String(name).replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 5) || "PARL")}-${Math.floor(1000 + Math.random() * 9000)}`;
     const getRemainingDays = (p) => Math.max(0, Math.ceil(((Number(p.validUntil) || Date.now()) - Date.now()) / DAY_MS));
-    const formatDateShort = (ts) => Number(ts) > 0 ? new Date(Number(ts)).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+    const formatDateShort = (ts) => {
+      if (!(Number(ts) > 0)) return "—";
+      const d = new Date(Number(ts));
+      return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+    };
     const closeModal = (id) => document.getElementById(id)?.classList.remove("open");
 
     function showToast(msg, durationMs = 3000) {
@@ -1113,7 +1124,7 @@
         type: "INCOME",
         amount: amt,
         title: `💰 ₹${amt} जमा — ${customerName}`,
-        sub: `${detailText} · ${actorName} (${actorRole}) · ${today} ${nowTime}`,
+        sub: `${detailText} · ${actorName} (${actorRole}) · ${formatDateDMY(today)} ${nowTime}`,
         date: today,
         createdAt: nowTs,
         synced: false,
@@ -1144,7 +1155,7 @@
         parlor: p
       };
       const safeCode = String(p.code || "PARLOR").replace(/[^a-zA-Z0-9_-]/g, "_");
-      const fileName = `BPM_Backup_${safeCode}_${getLocalDateStr()}.json`;
+      const fileName = `BPM_Backup_${safeCode}_${formatDateDMY(getLocalDateStr())}.json`;
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1260,7 +1271,7 @@
       try { const saved = JSON.parse(localStorage.getItem("bpm_daily_quote_v1") || "null"); if (saved?.date === todayStr && saved.claimed) return; } catch (e) {}
       const idx = Math.floor(Math.random() * MOTIVATION_MESSAGES.length), item = MOTIVATION_MESSAGES[idx];
       try { localStorage.setItem("bpm_daily_quote_v1", JSON.stringify({ date: todayStr, index: idx, claimed: false })); } catch (e) {}
-      document.getElementById("motivationDateLabel").textContent = `📅 ${todayStr}`;
+      document.getElementById("motivationDateLabel").textContent = `📅 ${formatDateDMY(todayStr)}`;
       document.getElementById("motivationMainText").textContent = item.main;
       document.getElementById("motivationSubText").textContent = item.sub;
       document.getElementById("motivationOverlay")?.classList.remove("hidden");
@@ -1770,7 +1781,7 @@
       const contentTop = drawParlorHeaderAndBigTitle(ctx, p, logoImgEl, "RECEIPT / रसीद", w);
 
       ctx.fillStyle = "#6e5563"; ctx.font = "600 13px 'Noto Sans Devanagari', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(`रसीद नं.: ${receiptNo} · दिनांक: ${s.date}`, w / 2, contentTop + 10);
+      ctx.fillText(`रसीद नं.: ${receiptNo} · दिनांक: ${formatDateDMY(s.date)}`, w / 2, contentTop + 10);
 
       ctx.strokeStyle = "#f0d7e4"; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(28, contentTop + 24); ctx.lineTo(w - 28, contentTop + 24); ctx.stroke();
@@ -1785,7 +1796,7 @@
         `स्टार कटौती (${s.starsRedeemedCount || 0} Stars): -₹${s.starDeduction || 0}`,
         `देय / ली गई राशि: ₹${s.amount}`,
         `अभी मिले: ₹${s.paidAmount} · मिले स्टार: +${s.starsAwarded || 0}`,
-        Number(s.dueAmount) > 0 ? `बाकी राशि: ₹${s.dueAmount} (वादा तिथि: ${s.promiseDate || "-"})` : "पेमेंट स्थिति: पूरा भुगतान प्राप्त ✓"
+        Number(s.dueAmount) > 0 ? `बाकी राशि: ₹${s.dueAmount} (वादा तिथि: ${formatDateDMY(s.promiseDate)})` : "पेमेंट स्थिति: पूरा भुगतान प्राप्त ✓"
       ];
       for (const r of rows) {
         const lines = wrapCanvasLines(ctx, r, w - 56);
@@ -1828,7 +1839,7 @@
         `क्लाइंट का नाम: ${a.clientName}`,
         `मोबाइल नंबर: ${a.phone || "-"}`,
         `सर्विस / पैकेज: ${a.serviceType}`,
-        `तारीख व समय: ${a.date} · ${timeFormatted}`,
+        `तारीख व समय: ${formatDateDMY(a.date)} · ${timeFormatted}`,
         `कुल चार्ज: ₹${totalAmt} · एडवांस / जमा: ₹${paidAmt}`,
         `बाकी बकाया: ₹${dueAmt} · स्थिति: ${payLabel}`,
         `स्थिति: ${a.serviceCompleted ? "पूर्ण (Completed) ✓" : "कन्फर्म (Confirmed) ✓"}`
@@ -2122,7 +2133,7 @@
           <div class="list-item">
             <div style="flex:1;min-width:200px;">
               <div class="item-title">${escapeHtml(d.customerName)} — <span style="color:var(--bad);">Due ₹${d.dueAmount}</span></div>
-              <div class="item-sub">${escapeHtml(d.title)} · 📅 प्रॉमिस डेट: <strong>${escapeHtml(d.promiseDate)}</strong>${d.phone ? ` · 📞 ${escapeHtml(d.phone)}` : ""}</div>
+              <div class="item-sub">${escapeHtml(d.title)} · 📅 प्रॉमिस डेट: <strong>${escapeHtml(formatDateDMY(d.promiseDate))}</strong>${d.phone ? ` · 📞 ${escapeHtml(d.phone)}` : ""}</div>
             </div>
             <div class="row-btns">
               ${d.sourceType === "SERVICE" ? `<button class="btn btn-soft btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${d.id}')">Image</button>` : `<button class="btn btn-soft btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${d.id}')">Image</button>`}
@@ -2203,8 +2214,8 @@
           <div class="list-item">
             <div style="flex:1;min-width:200px;">
               <div class="item-title">${escapeHtml(s.name)} — ₹${net} <span class="badge ${due > 0 ? "badge-warn" : "badge-active"}">${due > 0 ? "Due ₹" + due : "Paid ✓"}</span></div>
-              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(s.date || "-")}</strong> · कुल चार्ज: ₹${gross} · मिले: ₹${paid}</div>
-              <div class="item-sub">⭐ मिले स्टार: <strong>+${starsGot}</strong>${starsUsed > 0 ? ` · उपयोग स्टार: <strong>${starsUsed} (-₹${starDisc} छूट)</strong>` : ""}${due > 0 && s.promiseDate ? ` · वादा तिथि: ${escapeHtml(s.promiseDate)}` : ""}</div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(formatDateDMY(s.date))}</strong> · कुल चार्ज: ₹${gross} · मिले: ₹${paid}</div>
+              <div class="item-sub">⭐ मिले स्टार: <strong>+${starsGot}</strong>${starsUsed > 0 ? ` · उपयोग स्टार: <strong>${starsUsed} (-₹${starDisc} छूट)</strong>` : ""}${due > 0 && s.promiseDate ? ` · वादा तिथि: ${escapeHtml(formatDateDMY(s.promiseDate))}` : ""}</div>
             </div>
             <button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Image</button>
           </div>
@@ -2262,7 +2273,7 @@
       const nowTs = Date.now();
       const obj = { id: "a-" + nowTs, clientName: name, phone, serviceType: srv, date, time, amount: totalAmt, paidAmount: paidAmt, dueAmount: dueAmt, promiseDate: promDate, settled: dueAmt === 0, reminderChecked: false, serviceCompleted: false, createdAt: nowTs, synced: false };
       p.appointments.unshift(obj);
-      if (paidAmt > 0) recordParlorIncomeNotification(p, paidAmt, name, `अपॉइंटमेंट जमा: ${srv} (${date})`);
+      if (paidAmt > 0) recordParlorIncomeNotification(p, paidAmt, name, `अपॉइंटमेंट जमा: ${srv} (${formatDateDMY(date)})`);
       ["appServiceType", "appDate", "appTime", "appAmount", "appPaidNow"].forEach((k) => { const el = document.getElementById(k); if (el) el.value = ""; });
       updateAppointmentBillPreview();
       persistState(true);
@@ -2283,19 +2294,19 @@
       }
       for (const s of p.services) {
         if (!s.settled && Number(s.dueAmount) > 0 && s.promiseDate && s.promiseDate <= today) {
-          out.push({ type: "DUE", id: s.id, title: `${s.consumerName} — बकाया ₹${s.dueAmount}`, sub: `${s.name} · प्रॉमिस डेट: ${s.promiseDate}`, phone: s.consumerPhone, checked: Boolean(s.reminderChecked) });
+          out.push({ type: "DUE", id: s.id, title: `${s.consumerName} — बकाया ₹${s.dueAmount}`, sub: `${s.name} · प्रॉमिस डेट: ${formatDateDMY(s.promiseDate)}`, phone: s.consumerPhone, checked: Boolean(s.reminderChecked) });
         }
       }
       for (const a of p.appointments) {
         if (!a.settled && Number(a.dueAmount) > 0 && (a.promiseDate || a.date) && (a.promiseDate || a.date) <= today) {
-          out.push({ type: "APP_DUE", id: a.id, title: `${a.clientName} — बकाया ₹${a.dueAmount}`, sub: `अपॉइंटमेंट: ${a.serviceType} · प्रॉमिस डेट: ${a.promiseDate || a.date}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
+          out.push({ type: "APP_DUE", id: a.id, title: `${a.clientName} — बकाया ₹${a.dueAmount}`, sub: `अपॉइंटमेंट: ${a.serviceType} · प्रॉमिस डेट: ${formatDateDMY(a.promiseDate || a.date)}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
         }
         if (!a.serviceCompleted && a.date) {
           const appMidnight = new Date(String(a.date).slice(0, 10) + "T00:00:00").getTime();
           if (!isNaN(appMidnight)) {
             const daysUntilApp = Math.round((appMidnight - todayMidnight) / DAY_MS);
             if (daysUntilApp <= APPOINTMENT_ADVANCE_REMINDER_DAYS) {
-              out.push({ type: "APP", id: a.id, title: `${a.clientName} — ${a.serviceType}`, sub: `${a.date} ${formatTimeTwelveHour(a.time)}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
+              out.push({ type: "APP", id: a.id, title: `${a.clientName} — ${a.serviceType}`, sub: `${formatDateDMY(a.date)} ${formatTimeTwelveHour(a.time)}`, phone: a.phone, checked: Boolean(a.reminderChecked) });
             }
           }
         }
@@ -2538,7 +2549,7 @@
       inp.value = ""; const box = document.getElementById("assistantChatBox"), p = getCurrentParlor();
       box.innerHTML += `<div class="msg-bubble msg-user">${escapeHtml(q)}</div>`;
       const d = getAllDueRecords(p);
-      const ans = q.includes("बाकी") || q.includes("उधारी") || q.toLowerCase().includes("due") ? (d.length ? d.map((x) => `${x.customerName}: ₹${x.dueAmount} (Date: ${x.promiseDate})`).join("\n") : "No due payments.") : `${p.name} (${p.code}) · Today Collected: ₹${getTodayCollectedAmount(p)} · Customers: ${p.consumers.length} · Services: ${p.services.length}`;
+      const ans = q.includes("बाकी") || q.includes("उधारी") || q.toLowerCase().includes("due") ? (d.length ? d.map((x) => `${x.customerName}: ₹${x.dueAmount} (Date: ${formatDateDMY(x.promiseDate)})`).join("\n") : "No due payments.") : `${p.name} (${p.code}) · Today Collected: ₹${getTodayCollectedAmount(p)} · Customers: ${p.consumers.length} · Services: ${p.services.length}`;
       box.innerHTML += `<div class="msg-bubble msg-bot">${escapeHtml(ans)}</div>`; box.scrollTop = box.scrollHeight;
     }
     function startVoiceAssistant() {
@@ -2836,7 +2847,7 @@
       if (document.getElementById("allDuesModal")?.classList.contains("open")) renderAllDuesModal();
 
       document.getElementById("homeServicesCountBadge").textContent = String(p.services.length);
-      document.getElementById("servicesList").innerHTML = p.services.length ? p.services.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${escapeHtml(s.consumerName)} (${escapeHtml(resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone) || "-")}) · ${escapeHtml(s.date)}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Send Image on WhatsApp</button></div>`).join("") : `<div class="item-sub">No services saved.</div>`;
+      document.getElementById("servicesList").innerHTML = p.services.length ? p.services.map((s) => `<div class="list-item"><div><div class="item-title">${escapeHtml(s.name)} — ₹${s.amount}</div><div class="item-sub">${escapeHtml(s.consumerName)} (${escapeHtml(resolveCustomerSavedPhone(p, s.consumerName, s.consumerPhone) || "-")}) · ${escapeHtml(formatDateDMY(s.date))}</div></div><button class="btn btn-whatsapp btn-xs" onclick="sendReceiptPdfToCustomerWhatsApp('${s.id}')">Send Image on WhatsApp</button></div>`).join("") : `<div class="item-sub">No services saved.</div>`;
 
       document.getElementById("staffList").innerHTML = p.staff.map((u) => `<div class="list-item"><div><div class="item-title">${escapeHtml(u.name)} <span class="badge badge-trial">${u.role}</span></div><div class="item-sub">ID: ${escapeHtml(u.id)} · PIN: ${escapeHtml(u.pin)}</div></div>${isAdm ? `<div class="row-btns"><button class="btn btn-soft btn-xs" onclick="startEditStaff('${u.id}')">Edit / Reset</button><button class="btn btn-danger btn-xs" onclick="deleteStaffMember('${u.id}')">Delete</button></div>` : ""}</div>`).join("");
       document.getElementById("offersList").innerHTML = p.offers.map((o) => `<div class="list-item"><div><div class="item-title">${escapeHtml(o.title)}</div><div class="item-sub">${escapeHtml(o.desc || "")}${o.targetPhone ? " · 📞 " + escapeHtml(o.targetPhone) : ""}</div></div><div class="row-btns"><button class="btn btn-whatsapp btn-xs" onclick="openSendOfferModal('${o.id}',true)">Send Image</button><button class="btn btn-soft btn-xs" onclick="openSendOfferModal('${o.id}',false)">Select</button></div></div>`).join("");
@@ -2858,7 +2869,7 @@
           <div class="list-item">
             <div style="flex:1;min-width:200px;">
               <div class="item-title">${escapeHtml(a.clientName)} — ${escapeHtml(a.serviceType)} ${statusBadge} ${payBadge}</div>
-              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(a.date || "-")}</strong> · ⏰ समय: <strong>${escapeHtml(timeFormatted)}</strong>${amt > 0 ? ` · कुल ₹${amt} · जमा ₹${Number(a.paidAmount || 0)} · बकाया ₹${due}` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
+              <div class="item-sub">📅 तारीख: <strong>${escapeHtml(formatDateDMY(a.date))}</strong> · ⏰ समय: <strong>${escapeHtml(timeFormatted)}</strong>${amt > 0 ? ` · कुल ₹${amt} · जमा ₹${Number(a.paidAmount || 0)} · बकाया ₹${due}` : ""}${phoneStr ? ` · 📞 ${escapeHtml(phoneStr)}` : ""}</div>
             </div>
             <div class="row-btns">
               <button class="btn btn-whatsapp btn-xs" onclick="sendAppointmentPdfToCustomerWhatsApp('${a.id}')">Send Image on WhatsApp</button>
